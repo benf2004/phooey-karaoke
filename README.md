@@ -53,6 +53,7 @@ To import a public YouTube playlist, save a destination list first, then choose 
 
 ```sh
 npm run check
+npm run smoke:library
 # In a second terminal while npm run dev is running, with YOUTUBE_API_KEY blank
 npm run smoke
 npm run smoke:ui
@@ -74,6 +75,18 @@ npx wrangler d1 migrations apply DB --remote -e staging
 npm run deploy:staging
 ```
 
-Production is a separate environment. Its database ID is intentionally unset. Before release, create a production D1 database, set its binding, record a [recovery point](https://developers.cloudflare.com/d1/reference/time-travel/) for any existing data, apply production migrations and supply fresh secrets. On first deployment, use `npx wrangler deploy -e production --secrets-file .dev.vars.production.json` with a private JSON file containing the host, admin, session and YouTube keys. Later releases can use `npm run deploy` after verifying the target and migrations. This environment is configured for automatic sync and does not require the staging password.
+[Production](https://karaoke.phooey.foo) · [Site administration](https://karaoke.phooey.foo/admin) · [Release review](docs/release-review.md)
+
+The production Worker uses a [custom domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/), its own D1 database and separate room storage. Its `workers.dev` URL is disabled. Anyone can load the site. Starting a session requires the host key. Scheduled playlist checks are enabled for linked sources.
+
+Before updating production, verify the account and record a D1 [recovery point](https://developers.cloudflare.com/d1/reference/time-travel/) for existing data. Apply any pending migrations before deploying.
+
+```sh
+npx wrangler whoami
+npx wrangler d1 migrations apply DB --remote -e production
+npm run deploy
+```
+
+Normal deploys retain the existing [Worker secrets](https://developers.cloudflare.com/workers/configuration/secrets/). To provision or deliberately rotate credentials, use `npm run check && npx wrangler deploy -e production --secrets-file .dev.vars.production.json` with a private, ignored JSON file containing `HOST_KEY`, `ADMIN_KEY`, `SESSION_SECRET` and `YOUTUBE_API_KEY`. Share only the appropriate access key with each operator.
 
 Keep prior Worker and database changes compatible until the new build is verified. A [Worker rollback](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/) changes code separately from data. Restore a songbook revision through the dashboard for editorial mistakes. Restrict initial use to private nights and review the [YouTube developer policies](https://developers.google.com/youtube/terms/developer-policies) before broadening access.

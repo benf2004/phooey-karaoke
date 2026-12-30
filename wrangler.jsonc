@@ -95,6 +95,13 @@
     },
     "production": {
       "name": "phooey-karaoke",
+      "workers_dev": false,
+      "routes": [
+        {
+          "pattern": "karaoke.phooey.foo",
+          "custom_domain": true
+        }
+      ],
       "durable_objects": {
         "bindings": [
           {
@@ -107,7 +114,7 @@
         {
           "binding": "DB",
           "database_name": "phooey-karaoke",
-          "database_id": "REPLACE_PRODUCTION_DATABASE_ID"
+          "database_id": "cb07206d-d563-4b74-870c-82d34898051a"
         }
       ],
       "vars": {
