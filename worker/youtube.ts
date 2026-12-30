@@ -97,7 +97,9 @@ export async function youtube(
     const url = 'https://www.googleapis.com/youtube/v3/' + endpoint + '?' + new URLSearchParams(params)
     const response = await fetch(url, {
       headers: { 'X-Goog-Api-Key': env.YOUTUBE_API_KEY },
-      redirect: 'error',
+      // Workers supports manual redirects at our compatibility date. Reject
+      // 3xx below so the API key is never forwarded to a different origin.
+      redirect: 'manual',
       signal: AbortSignal.timeout(10_000),
     })
     if (!response.ok) {

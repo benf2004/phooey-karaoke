@@ -60,11 +60,13 @@ function fixture(t: TestContext) {
     unavailable: new Set<string>(),
     hidden: new Set<string>(),
     failSearch: false,
+    redirectSearch: false,
     delaySearch: false,
   }
   t.mock.method(globalThis, 'fetch', async (input: string, init: RequestInit) => {
     const url = new URL(input)
     assert.equal(url.origin, 'https://www.googleapis.com')
+    assert.equal(init.redirect, 'manual')
     assert.equal(new Headers(init.headers).get('X-Goog-Api-Key'), env.YOUTUBE_API_KEY)
     assert.equal(url.href.includes(env.YOUTUBE_API_KEY!), false)
     fake.calls.push(url)
@@ -72,6 +74,7 @@ function fixture(t: TestContext) {
     if (url.pathname.endsWith('/search')) {
       if (fake.delaySearch) await new Promise((resolve) => setTimeout(resolve, 40))
       if (fake.failSearch) return new Response(null, { status: 503 })
+      if (fake.redirectSearch) return Response.redirect('https://example.invalid/', 302)
       return Response.json({
         items: [3, 1, 2].map((n) => ({ id: { videoId: id(n) } })),
         nextPageToken: 'more',
@@ -193,6 +196,17 @@ test('a failed search is counted, a zero budget blocks even the first request', 
   assert.equal(fake.calls[0].searchParams.get('q'), 'example')
   const usage = await api<Usage>('admin/usage')
   assert.deepEqual([usage.searches, usage.failures], [1, 1])
+})
+
+test('a provider redirect fails closed and releases the search reservation', async (t) => {
+  const { api, fake } = fixture(t)
+  fake.redirectSearch = true
+  await api('search', { q: 'Redirect' }, 502)
+  assert.equal(fake.calls.length, 1)
+  fake.redirectSearch = false
+  const result = await api<SearchResult>('search', { q: 'Redirect' })
+  assert.equal(result.cached, false)
+  assert.equal(result.videos.length, 3)
 })
 
 test('the Pacific reset handles both daylight-saving transitions', () => {
