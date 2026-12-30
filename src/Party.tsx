@@ -154,9 +154,7 @@ export default function Party({ code, page }: { code: string; page: string }) {
   return (
     <div className={'party' + (stage ? ' with-stage' : '')}>
       <header className="bar">
-        <a href="/" aria-label="Phooey! Karaoke home">
-          <Logo label={false} />
-        </a>
+        <Logo linked />
         {!stage && (
           <strong className="room-name" title={room.name}>
             {room.name}

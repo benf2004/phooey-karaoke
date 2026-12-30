@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Check, Heart, ListPlus, Play, Trash2 } from 'lucide-react'
+import { Check, Heart, ListPlus, Play, RefreshCw, Send, Trash2 } from 'lucide-react'
 import type { Room, Video } from '../shared/types'
 import type { Book, SearchResult } from '../shared/catalog'
 import { api } from './api'
@@ -200,6 +200,9 @@ export function Songs({ room, tab, onRequest, onQueue, suggestedQuery }: Props) 
     const review =
       !room.host && (room.settings.mode === 'approve' || (room.settings.mode === 'review' && !allowed))
     const play = room.solo && !room.current && !room.queue.length
+    const queueLabel =
+      sending === video.id ? 'Sending…' : replacing ? 'Replace song' : review ? 'Request' : 'Add to queue'
+    const QueueIcon = replacing ? RefreshCw : review ? Send : ListPlus
     const alternative =
       denied &&
       !alternate &&
@@ -231,11 +234,13 @@ export function Songs({ room, tab, onRequest, onQueue, suggestedQuery }: Props) 
           {play && !denied && video.available !== false && (
             <button
               type="button"
-              className="btn primary"
+              className="btn primary sb-action"
+              aria-label="Play"
+              title="Play"
               onClick={() => send(video, true)}
               disabled={!!sending || !!blocked}
             >
-              <Play size={17} /> Play
+              <Play size={17} aria-hidden="true" /> <span>Play</span>
             </button>
           )}
           {video.available !== false &&
@@ -250,18 +255,14 @@ export function Songs({ room, tab, onRequest, onQueue, suggestedQuery }: Props) 
             ) : (
               <button
                 type="button"
-                className={play ? 'btn' : 'btn primary'}
+                className={'btn sb-action' + (play ? '' : ' primary')}
+                aria-label={queueLabel}
+                title={queueLabel}
                 disabled={!!sending || !!blocked}
                 onClick={() => send(video)}
               >
-                <ListPlus size={18} />
-                {sending === video.id
-                  ? 'Sending…'
-                  : replacing
-                    ? 'Replace song'
-                    : review
-                      ? 'Request'
-                      : 'Add to queue'}
+                <QueueIcon size={19} aria-hidden="true" />
+                <span>{queueLabel}</span>
               </button>
             ))}
         </VideoRow>
@@ -275,7 +276,7 @@ export function Songs({ room, tab, onRequest, onQueue, suggestedQuery }: Props) 
     )
   }
   return (
-    <section className="songbook" aria-label={tab === 'favorites' ? 'Favorite versions' : 'Find songs'}>
+    <section className="songbook sb-picker" aria-label={tab === 'favorites' ? 'Favorite versions' : 'Find songs'}>
       {blocked && (
         <div className="sb-notice">
           {blocked}{' '}

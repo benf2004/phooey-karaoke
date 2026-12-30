@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ChevronRight, Headphones, ExternalLink, Search, X } from 'lucide-react'
+import { ChevronRight, ExternalLink, Headphones, Search, X, Youtube } from 'lucide-react'
 import { IconButton } from './common'
 import type { Video } from '../shared/types'
 import type { Book, Collection, SearchResult } from '../shared/catalog'
@@ -23,31 +23,31 @@ export function VideoRow({
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [show, setShow] = useState(false)
-  const details = [video.artist, video.channel, duration(video.duration)].filter(Boolean)
+  const credit = video.artist || video.channel || (video.available === undefined && video.id)
+  const length = duration(video.duration)
   useEffect(() => {
     if (!preview && dialog.current?.open) dialog.current.close()
   }, [preview])
   const youtube = 'https://www.youtube.com/watch?v=' + encodeURIComponent(video.id)
   return (
     <article className="sb-result">
-      <div className="sb-media">
-        {video.thumbnail && (
-          <a href={youtube} target="_blank" rel="noreferrer" tabIndex={-1} aria-hidden="true">
-            <img loading="lazy" src={video.thumbnail} alt="" />
-          </a>
-        )}
+      <a
+        className="sb-media sb-attribution"
+        href={video.id ? youtube : undefined}
+        target="_blank"
+        rel="noreferrer"
+        title={video.id ? 'YouTube · ' + (video.youtubeTitle || video.title) : undefined}
+      >
+        {video.thumbnail && <img loading="lazy" src={video.thumbnail} alt="" />}
         <div>
           <strong>{video.title || 'Unavailable video'}</strong>
-          {video.youtubeTitle && video.youtubeTitle !== video.title && <small>{video.youtubeTitle}</small>}
-          {video.available === undefined && <small>{video.id}</small>}
-          {!!details.length && <small>{details.join(' · ')}</small>}
-          {!!video.id && (
-            <a className="sb-attribution" href={youtube} target="_blank" rel="noreferrer">
-              YouTube <ExternalLink size={12} />
-            </a>
-          )}
+          <small>
+            {!!video.id && <Youtube size={16} aria-label="YouTube" role="img" />}
+            {credit && <span title={credit}>{credit}</span>}
+            {length && <time dateTime={'PT' + video.duration + 'S'}>{length}</time>}
+          </small>
         </div>
-      </div>
+      </a>
       <div className="sb-actions">
         {video.available === false ? (
           <span className="error">Unavailable</span>
@@ -78,6 +78,8 @@ export function VideoRow({
             <X />
           </button>
         </div>
+        {video.youtubeTitle && video.youtubeTitle !== video.title && <small>{video.youtubeTitle}</small>}
+        {video.channel && <small>{video.channel}</small>}
         {show && preview && (
           <iframe
             title={'Preview ' + video.title}

@@ -187,7 +187,7 @@ function Home() {
   return (
     <main className="home">
       <header>
-        <Logo dark label={false} />
+        <Logo dark linked />
         <nav aria-label="Utilities">
           <a href="/admin" aria-label="Site admin" title="Site admin">
             <ShieldUser size={22} aria-hidden="true" />

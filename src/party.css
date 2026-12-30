@@ -276,6 +276,16 @@
   }
 }
 @media (max-width: 520px) {
+  .party .bar:has(.room-code) .logo {
+    flex-direction: column;
+    gap: 0;
+    font-size: 0.92rem;
+  }
+  .party .bar:has(.room-code) .logo > a {
+    min-height: 26px;
+    width: 100%;
+    justify-content: center;
+  }
   .party .bar {
     padding: 7px 10px 7px 16px;
   }
