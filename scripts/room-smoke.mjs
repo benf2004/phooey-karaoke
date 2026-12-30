@@ -80,8 +80,10 @@ try {
   const instance = '?id=' + room.id
   cleanup = adminPath + instance
   assert(room.display && room.original)
+  assert.equal((await api('laptop', roomPath)).destination, 'host')
   await api('guest', roomPath + '/join', { name: 'Singer' })
   const guest = open('guest', code)
+  assert.equal((await api('guest', roomPath)).destination, 'party')
   assert.equal((await guest.next()).room.display, false)
   guest.send({ type: 'skip', turn: 0, attempt: 0 })
   await guest.next('error')
@@ -96,6 +98,7 @@ try {
   await laptop.next('state', (r) => r.paired)
   assert((await api('phone', roomPath + '/pair')).paired)
   const phone = open('phone', code)
+  assert.equal((await api('phone', roomPath)).destination, 'remote')
   const remote = (await phone.next()).room
   assert(remote.host && !remote.display && !remote.original)
 
@@ -154,6 +157,7 @@ try {
   const solo = (await api('laptop', 'rooms', { solo: true })).code
   await api('guest', 'rooms/' + solo + '/join', { name: 'Guest' }, 404)
   const singer = open('laptop', solo)
+  assert.equal((await api('laptop', 'rooms/' + solo)).destination, 'sing')
   assert((await singer.next()).room.solo)
   singer.send({ type: 'close' })
   await singer.next('closed')

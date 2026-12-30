@@ -51,7 +51,7 @@ function Join() {
   useEffect(() => {
     api(path)
       .then((room) => {
-        if (room.joined) location.replace('/party/' + code)
+        if (room.joined) location.replace('/' + (room.destination || 'party') + '/' + code)
         else setName(room.name)
       })
       .catch((e) => setError(e.message))
@@ -66,8 +66,10 @@ function Join() {
             event.preventDefault()
             setBusy(true)
             try {
-              await api(path + '/join', { name: new FormData(event.currentTarget).get('name') })
-              location.replace('/party/' + code)
+              const { destination } = await api(path + '/join', {
+                name: new FormData(event.currentTarget).get('name'),
+              })
+              location.replace('/' + (destination || 'party') + '/' + code)
             } catch (e) {
               setError((e as Error).message)
               setBusy(false)

@@ -246,7 +246,7 @@ export function Lineup({ room, run }: Props) {
 
 export function Options({ room, run, pair, close }: Props & { pair: () => void; close: () => void }) {
   const { settings } = room
-  const [limit, setLimit] = useState(String(settings.cap))
+  const [limit, setLimit] = useState<string>()
   const guests = room.people.filter((p) => p.guest)
   const change = (settings: Partial<Settings>) => run({ type: 'settings', settings })
   return (
@@ -285,12 +285,12 @@ export function Options({ room, run, pair, close }: Props & { pair: () => void; 
               type="number"
               min="1"
               max="99"
-              value={limit}
+              value={limit ?? settings.cap}
               onChange={(e) => {
                 setLimit(e.target.value)
                 if (e.target.value && e.target.validity.valid) change({ cap: +e.target.value })
               }}
-              onBlur={() => setLimit(String(settings.cap))}
+              onBlur={() => setLimit(undefined)}
             />
           </label>
         </>

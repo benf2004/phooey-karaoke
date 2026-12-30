@@ -96,7 +96,7 @@ export default function Party({ code, page }: { code: string; page: string }) {
   }
   async function request(video: Video, play?: boolean) {
     const cmd: Action = replacement
-      ? { type: 'replace', videoId: video.id, turn: room!.turn }
+      ? { type: 'replace', videoId: video.id, turn: room!.turn, attempt: room!.attempt }
       : {
           type: 'request',
           videoId: video.id,

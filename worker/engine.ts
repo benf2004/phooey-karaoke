@@ -140,6 +140,8 @@ function removeWaiting(s: Party, id: string) {
 }
 
 function begin(s: Party) {
+  // A pending replacement belongs only to the failed attempt it was requested for.
+  s.pending = s.pending.filter((e) => !e.replacement)
   s.phase = 'loading'
   s.deadline = null
   s.remaining = 0
@@ -266,28 +268,36 @@ export function checkRequest(s: Party, a: Pick<Actor, 'id' | 'role'>, cmd: Actio
   check(host || !mine.restricted, 'The host has paused your requests.', 403)
   check(host || !s.settings.locked, 'Requests are locked.', 409)
   if (replace) {
-    check(s.current && s.turn === cmd.turn && s.phase === 'failed', 'This turn has changed.', 409)
+    check(
+      s.current && s.turn === cmd.turn && s.attempt === cmd.attempt && s.phase === 'failed',
+      'This turn has changed.',
+      409,
+    )
     check(host || s.current.singer === a.id, 'Only this singer can replace their song.', 403)
     check(host || !s.pending.some((e) => e.replacement), 'Your replacement is already awaiting review.')
   }
   const waiting = [...s.waiting, ...s.pending]
-  check(waiting.length < 250, 'The queue is full.')
+  check(replace || waiting.length < 250, 'The queue is full.')
   check(
     host || replace || waiting.filter((e) => e.singer === mine.id).length < s.settings.cap,
     'You have reached the waiting song limit.',
     409,
   )
-  return { mine, host, replace, waiting }
+  return { mine, host, replace }
 }
 
 function request(s: Party, a: Actor, cmd: Action, now: number, online: boolean, video?: Video) {
-  const { mine, host, replace, waiting } = checkRequest(s, a, cmd)
+  const { mine, host, replace } = checkRequest(s, a, cmd)
   check(
     video && video.id === cmd.videoId && video.available !== false,
     'This version is unavailable. Choose another one.',
   )
   check(host || s.settings.mode !== 'book' || video.published, 'Choose a published songbook version.', 409)
-  const duplicate = [...waiting, ...(s.current ? [s.current] : [])].some((e) => e.video.id === video.id)
+  // Duplicate prompts must not disclose another singer's private pending request.
+  const duplicate =
+    s.current?.video.id === video.id ||
+    s.waiting.some((e) => e.video.id === video.id) ||
+    s.pending.some((e) => (host || e.singer === mine.id) && e.video.id === video.id)
   check(cmd.allowDuplicate === true || !duplicate, 'Already in the queue.', 409)
   let person = mine
   if (replace) person = s.people.find((p) => p.id === s.current!.singer)!
@@ -433,7 +443,7 @@ export function command(
       return
     case 'player':
       check(a.display, 'Only the active stage can report playback.', 403)
-      check(s.attempt > 0 && !['intro', 'held'].includes(s.phase), 'Playback has not started.', 409)
+      check(s.attempt > 0 && !['intro', 'held', 'failed'].includes(s.phase), 'Playback has not started.', 409)
       if (cmd.status === 'ended') {
         check(s.started && (s.phase === 'playing' || s.phase === 'paused'), 'Playback has not started.', 409)
         advance(s, now, online)

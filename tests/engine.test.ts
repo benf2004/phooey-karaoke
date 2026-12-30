@@ -183,6 +183,45 @@ test('duplicate warnings are explicit and unavailable versions stay out of the q
   )
 })
 
+test('duplicate checks keep other singers’ pending requests private', () => {
+  const { s, maya, jo, add, settings } = setup()
+  settings({ mode: 'approve' })
+  add(maya, 'unapproved')
+  add(jo, 'unapproved')
+  assert.equal(s.pending.length, 2)
+  assert.throws(() => add(jo, 'unapproved'), /Already in the queue/)
+})
+
+test('retries retire pending replacements and reject reports or proposals from the old attempt', () => {
+  const { s, maya, add, settings, play, turn, report } = setup()
+  add(maya, 'original')
+  settings({ mode: 'review' })
+  play('start')
+  report('failed')
+  const replace = { type: 'replace', ...turn() }
+  add(maya, 'alternate', false, replace)
+  assert.equal(s.pending.length, 1)
+  assert.throws(() => report('blocked'))
+  play('restart')
+  assert.equal(s.pending.length, 0)
+  report('failed')
+  assert.throws(() => add(maya, 'late', false, replace), /turn has changed/)
+  add(maya, 'fresh', false, { type: 'replace', ...turn() })
+  assert.equal(s.pending[0].video.id, 'fresh')
+})
+
+test('replacing a failed turn does not require an extra queue slot', () => {
+  const { s, maya, host, add, play, turn, report } = setup()
+  add(maya, 'original')
+  for (let i = 0; i < 250; i++) add(host, 'song' + i)
+  assert.throws(() => add(host, 'more'), /queue is full/)
+  play('start')
+  report('failed')
+  add(maya, 'alternate', true, { type: 'replace', ...turn() })
+  assert.equal(s.current?.video.id, 'alternate')
+  assert.equal(s.waiting.length, 250)
+})
+
 test('pause freezes two seconds, resume invalidates the old deadline, Stage and host race once', () => {
   const { s, host, remote, add, apply, play, turn } = setup()
   add(host, 'first')

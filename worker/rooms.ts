@@ -48,7 +48,9 @@ export async function canSearch(req: Request, env: Env, code: string) {
     headers: { Cookie: req.headers.get('Cookie') || '' },
   })
   if (!response.ok) return false
-  await throttle(req, env, 'search', 60)
+  // Do not share one small search budget across an entire party on Wi-Fi.
+  const { id } = await response.json<{ id: string }>()
+  await throttle(req, env, 'search/' + id, 60)
   return true
 }
 
@@ -399,7 +401,7 @@ export class RoomDO implements DurableObject {
       const s = this.active()
       const key = cookie(req, roomCookie(s.code))
       const actor = member(s, key)
-      if (url.pathname === '/member') return json({ ok: !!actor }, actor ? 200 : 401)
+      if (url.pathname === '/member') return actor ? json({ id: actor.id }) : json({ ok: false }, 401)
       if (url.pathname.startsWith('/api/admin/')) return this.admin(s, url, req.method)
       if (url.pathname.startsWith('/ws/')) {
         check(actor && key, 'Please join the party again.', 401)
@@ -407,9 +409,18 @@ export class RoomDO implements DurableObject {
       }
       const route = url.pathname.split('/')[4]
       check(!s.solo || actor, 'This is a private session.', 404)
-      if (!route && req.method === 'GET') return json({ name: s.name, joined: !!actor })
+      const destination = !actor
+        ? undefined
+        : actor.role === 'original'
+          ? s.solo
+            ? 'sing'
+            : 'host'
+          : actor.role === 'remote'
+            ? 'remote'
+            : 'party'
+      if (!route && req.method === 'GET') return json({ name: s.name, joined: !!actor, destination })
       if (route === 'join' && req.method === 'POST') {
-        if (actor) return json({ code: s.code })
+        if (actor) return json({ code: s.code, destination })
         const guest = addPerson(s, data.name)
         const session = token()
         s.members[session] = { id: guest.id, role: 'guest' }
