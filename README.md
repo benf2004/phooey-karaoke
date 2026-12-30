@@ -37,9 +37,24 @@ Keep keys in the ignored local files or Cloudflare secrets. Never place them in 
 
 When the Data API key is absent, the app accepts exact YouTube links for unverified requests. A text search offers a link to YouTube so a singer can find and paste a version. The player uses the [official iframe API](https://developers.google.com/youtube/iframe_api_reference). Video files and lyrics never pass through the Worker.
 
-The songbook starts empty. In **Site administration → Songs**, add a version by link or search, check it, edit the title and artist and group alternate versions. Under **Playlists**, create lists in Party picks, Genres or Decades, order songs and feature selections. Publish after preview. Unverified or unavailable versions block publication. Saved drafts and incoming playlist updates stay private.
+The production starter songbook has 333 recordings across 31 playlists. Party picks include duets, beginner songs, show tunes and slow dances. Genres range from disco and funk to K-pop, and Decades span the 1950s through the 2020s. Each list has its own running order. A recording shared by several lists uses the same favorite reference. Search also recognizes playlist names and tags such as `80s`, `beginner` and `Broadway`.
+
+In **Site administration → Songs**, add a version by link or search, check it, edit the title and artist and group alternate versions. Under **Playlists**, create lists in Party picks, Genres or Decades, order songs and feature selections. Publish after preview. Unverified or unavailable versions block publication. Saved drafts and incoming playlist updates stay private.
 
 To import a public YouTube playlist, save a destination list first, then choose **Import playlist**. Review the new versions, accept selected ones into the draft and publish separately. Pausing or unlinking a source preserves the catalog. Restore an earlier publication from **Published history**. A stale draft produces a conflict and a comparison view.
+
+### Installing the starter playlists
+
+Fresh local databases and staging start empty. The one-time [installer](scripts/install-starters.ts) targets **karaoke.phooey.foo** using the admin key in the ignored production secrets file. It skips an edited songbook and leaves subsequent curation to the dashboard. Normal deploys never republish the defaults.
+
+```sh
+# Check an empty production catalog and refresh availability in batches of 50
+npm run songbook:install
+# Publish one revision and verify the live catalog
+npm run songbook:install -- --publish
+```
+
+The [starter data](scripts/starter-data.ts) holds editorial labels, playlist membership and YouTube IDs. The installer checks metadata through the Worker. It stops if a recording is unavailable or the draft changes during verification. The regular sync checks aging video metadata without changing playlist order. To undo the first publication, restore revision 0 from **Published history**.
 
 ### How the service works
 

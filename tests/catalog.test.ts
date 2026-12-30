@@ -6,6 +6,9 @@ import { catalog, lookup, recordAccepted, sync } from '../worker/catalog'
 import { DAY, day, midnight } from '../worker/youtube'
 import type { Env } from '../worker/env'
 import type { AdminBook, Book, SearchResult, Usage } from '../shared/catalog'
+import { starterBook } from '../scripts/starters'
+import { recordings } from '../scripts/starter-data'
+import { matchSongs, populatedLists } from '../src/songbook'
 
 const id = (number: number) => 'test_' + String(number).padStart(6, '0')
 const source = 'PLsynthetic001'
@@ -123,6 +126,40 @@ function fixture(t: TestContext) {
   }
   return { db, env, fake, api }
 }
+
+test('the starter catalog publishes, shares versions between playlists and restores without live searches', async (t) => {
+  const { api, fake } = fixture(t)
+  const book = starterBook()
+  const ids = book.videos.map((video) => video.id)
+  assert.equal(new Set(ids).size, Object.keys(recordings).length)
+  assert.equal(new Set(book.lists.map((list) => list.id)).size, book.lists.length)
+  for (let i = 0; i < ids.length; i += 50) {
+    await api('admin/videos', { ids: ids.slice(i, i + 50) })
+  }
+  await api('admin/catalog', { action: 'publish', book })
+  const live = await api<Book>('catalog')
+  const lists = populatedLists(live)
+  assert.deepEqual(lists.map((l) => l.ids), book.lists.map((l) => l.ids))
+  assert.deepEqual(
+    lists.filter((l) => l.section === 'decades').map((l) => l.name),
+    ['2020s', '2010s', '2000s', '1990s', '1980s', '1970s', '1960s', '1950s'],
+  )
+  for (const list of lists) {
+    assert.ok(list.videos.length >= 12, list.name)
+    assert.equal(new Set(list.ids).size, list.ids.length)
+    assert.ok(list.videos.every((v) => v.published && v.ref && v.tags?.includes(list.name)))
+  }
+  const duet = matchSongs(live.videos, 'Shallow')
+  assert.ok(duet.clear)
+  assert.equal(duet.videos.length, 1)
+  for (const query of ['duets', 'movie night', '2010s']) {
+    assert.ok(matchSongs(live.videos, query).videos.includes(duet.videos[0]))
+  }
+  assert.ok(matchSongs(live.videos, '80s').videos.some((v) => v.title === 'Africa'))
+  assert.ok(fake.calls.every((url) => url.pathname.endsWith('/videos')))
+  await api('admin/catalog', { action: 'rollback', rev: live.rev, target: 0 })
+  assert.deepEqual((await api<Book>('catalog')).lists, [])
+})
 
 test('catalog without a key preserves an exact pasted ID and anonymous favorites', async (t) => {
   const { env, api, fake } = fixture(t)

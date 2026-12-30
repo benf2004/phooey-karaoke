@@ -8,7 +8,7 @@ const origin = 'https://karaoke.phooey.foo'
 // Compare the editorial order and membership, ignoring volatile provider fields.
 function contents(book: Book) {
   return {
-    songs: book.videos.map(({ id, title, artist }) => [id, title, artist]),
+    songs: book.videos.map(({ id, title, artist, tags }) => [id, title, artist, tags]),
     playlists: book.lists.map(({ id, name, section, ids }) => [id, name, section, ids]),
   }
 }
