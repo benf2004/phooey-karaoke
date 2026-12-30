@@ -1,8 +1,8 @@
 import type { Env } from './env'
 import type { Video } from '../shared/types'
 import type { Book, Usage } from '../shared/catalog'
-import { CatalogError, DAY, check, count, day, midnight, search, searchLimit, unavailable, validId } from './youtube'
-import { edition, labelVersions, readBook, writeEdition } from './songbook'
+import { CatalogError, DAY, check, count, day, generalLimit, midnight, search, searchLimit, unavailable, validId } from './youtube'
+import { labelVersions, readBook, writeEdition } from './songbook'
 import { adminBook, review, sourceAction } from './playlists'
 
 export { lookup } from './songbook'
@@ -26,16 +26,22 @@ async function usage(env: Env, period: string | null): Promise<Usage> {
     WHERE day>=? AND day<=? GROUP BY song_id ORDER BY n DESC,song_id`).bind(start, today)
     .all<{song_id:string|null;video_id:string;n:number}>()
   const book = await readBook(env, 'live')
-  const titles = new Map(book.videos.map(v => [v.songId || v.id, v.title]))
+  const preferred = new Map<string, Video>()
+  for (const video of book.videos) {
+    const key = video.songId || video.id
+    if (!preferred.has(key)) preferred.set(key, video)
+  }
   const popular: Usage['popular'] = []
   let outside = 0
   for (const row of totals.results) {
     if (row.song_id === null) outside = row.n
-    else if (popular.length < 20) popular.push({
-      id:row.video_id, title:titles.get(row.song_id) || 'Archived song', count:row.n
-    })
+    else if (popular.length < 20) {
+      const video = preferred.get(row.song_id)
+      popular.push({id:video?.id || row.video_id, title:video?.title || 'Archived song', count:row.n, archived:!video})
+    }
   }
-  return { searches:daily?.searches || 0, failures:daily?.failures || 0, cacheHits:daily?.cacheHits || 0,
+  return { configured:!!env.YOUTUBE_API_KEY, generalLimit:generalLimit(env),
+    searches:daily?.searches || 0, failures:daily?.failures || 0, cacheHits:daily?.cacheHits || 0,
     videoChecks:daily?.videoChecks || 0, playlistChecks:daily?.playlistChecks || 0,
     catalogReads:daily?.catalogReads || 0, updated:daily?.updated || Date.now(),
     limit:searchLimit(env), resetAt:midnight(), popular, outside }

@@ -31,6 +31,7 @@ function identifier(value: unknown) {
 export function hydrate(editorial: Video, metadata: Video | undefined, published: boolean): Video {
   const info = metadata?.available === undefined ? unavailable(editorial.id) : metadata
   return { ...info, ...editorial, title: editorial.title || info.title,
+    youtubeTitle: info.available && editorial.title && editorial.title !== info.title ? info.title : undefined,
     ref: metadata?.ref, published: published && info.available }
 }
 

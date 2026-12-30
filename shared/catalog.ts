@@ -30,6 +30,8 @@ export interface AdminBook {
   history: number[]
 }
 export interface Usage {
+  configured: boolean
+  generalLimit: number
   searches: number
   limit: number
   failures: number
@@ -39,7 +41,7 @@ export interface Usage {
   catalogReads: number
   resetAt: number
   updated: number
-  popular: {id: string; title: string; count: number}[]
+  popular: {id: string; title: string; count: number; archived?: boolean}[]
   outside: number
 }
 export interface SearchResult { videos: Video[]; next?: string; cached?: boolean }

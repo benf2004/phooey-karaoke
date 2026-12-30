@@ -166,6 +166,7 @@ test('publishing, stale draft conflicts, exact membership, rollback and idempote
   const live = await api<Book>('catalog')
   assert.equal(live.lists.length,3)
   assert.equal(live.videos[0].title,'First song')
+  assert.equal(live.videos[0].youtubeTitle,'Version '+id(1))
   assert.equal(live.videos[0].published,true)
   const inside = (await lookup(env,id(1)))!
   const other = (await lookup(env,id(2)))!
@@ -181,6 +182,9 @@ test('publishing, stale draft conflicts, exact membership, rollback and idempote
   const report = await api<Usage>('admin/usage?days=7')
   assert.equal(report.popular.length,1)
   assert.equal(report.popular[0].count,2)
+  assert.equal(report.popular[0].id,id(1))
+  assert.equal(report.configured,true)
+  assert.equal(report.generalLimit,10000)
   assert.equal(report.outside,1)
   const reset = await api('admin/catalog',{action:'publish',book:{rev:2,videos:[],lists:[list('empty')]}})
   assert.deepEqual((await api<Book>('catalog')).lists,[])

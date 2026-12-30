@@ -20,11 +20,12 @@ function allowance(value: string | undefined, fallback: number) {
   return value && /^\d{1,8}$/.test(value) ? Number(value) : fallback
 }
 export const searchLimit = (env: Env) => allowance(env.SEARCH_LIMIT, 100)
+export const generalLimit = (env: Env) => allowance(env.GENERAL_LIMIT, 10_000)
 type Metric = 'searches' | 'videoChecks' | 'playlistChecks' | 'failures' | 'cacheHits' | 'catalogReads'
 export async function count(env: Env, field: Metric, scheduled = false) {
   // Reserve the call before fetching. A conditional SQL update also handles two
   // Workers racing for the last available call. Cache hits use neither budget.
-  const limit = allowance(env.GENERAL_LIMIT, 10_000)
+  const limit = generalLimit(env)
   const remaining = scheduled ? Math.floor(limit * 0.9) : limit
   const [filter, ceiling] = field === 'searches' ? ['searches', searchLimit(env)]
     : field === 'videoChecks' || field === 'playlistChecks' ? ['videoChecks + playlistChecks', remaining]
