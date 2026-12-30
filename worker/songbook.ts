@@ -108,37 +108,61 @@ export const conflict = () =>
     409,
   )
 
+export interface ReviewedSource {
+  source: string
+  list: string
+  last: number | null
+  snapshot: string
+  ids: string[]
+}
+
 // Review decisions are conditional on the same change ID as the draft and
 // execute within its D1 transaction. A stale tab cannot dismiss another edit.
 export async function writeEdition(
   env: Env,
   book: Book,
   publish: boolean,
-  decision?: { ids: string[]; choice: 'accept' | 'dismiss' },
+  decision?: { selections: ReviewedSource[]; choice: 'accept' | 'dismiss' },
 ) {
   if (!Number.isSafeInteger(book?.rev) || book.rev < 0) throw conflict()
   const data = JSON.stringify(await sanitize(env, book, publish))
   if (new TextEncoder().encode(data).length > 1_500_000)
     throw new CatalogError('This draft is too large to save.', 413)
   const token = crypto.randomUUID()
+  // Compare the reviewed sources inside the same statement as the revision
+  // check. A newly linked source is deliberately excluded from the decision.
+  const reviewed = JSON.stringify(decision?.selections.map(({ ids, ...source }) => source) ?? [])
   const writes = [
     env.DB.prepare(
       `INSERT INTO editions (rev,change_id,published,data,created)
-    SELECT ?,?,?,?,? WHERE (SELECT max(rev) FROM editions)=?`,
-    ).bind(book.rev + 1, token, Number(publish), data, Date.now(), book.rev),
+    SELECT ?,?,?,?,? WHERE (SELECT max(rev) FROM editions)=?
+    AND NOT EXISTS (
+      SELECT 1 FROM json_each(?) r LEFT JOIN playlist_sources s ON s.id=json_extract(r.value,'$.source')
+      WHERE s.id IS NULL OR s.list_id<>json_extract(r.value,'$.list')
+        OR s.last_ms IS NOT json_extract(r.value,'$.last')
+        OR s.snapshot<>json_extract(r.value,'$.snapshot')
+    )`,
+    ).bind(book.rev + 1, token, Number(publish), data, Date.now(), book.rev, reviewed),
   ]
   if (decision) {
     writes.push(
       env.DB.prepare(
-        `INSERT OR IGNORE INTO playlist_decisions(source,video,choice)
-      SELECT s.id, json_extract(i.value,'$.video'), ? FROM playlist_sources s, json_each(s.snapshot) i
-      WHERE json_extract(i.value,'$.video') IN (SELECT value FROM json_each(?))
-        AND EXISTS (SELECT 1 FROM editions WHERE change_id=?)`,
-      ).bind(decision.choice, JSON.stringify(decision.ids), token),
+        `INSERT INTO playlist_decisions(source,video,choice)
+      SELECT r.key, v.value, ? FROM json_each(?) r, json_each(r.value) v
+      WHERE EXISTS (SELECT 1 FROM editions WHERE change_id=?)`,
+      ).bind(
+        decision.choice,
+        JSON.stringify(Object.fromEntries(decision.selections.map(({ source, ids }) => [source, ids]))),
+        token,
+      ),
     )
   }
   const [saved] = await env.DB.batch(writes)
-  if (!saved.meta.changes) throw conflict()
+  if (!saved.meta.changes) {
+    if (decision)
+      throw new CatalogError('The draft or playlist changed. Reload the draft and review again.', 409)
+    throw conflict()
+  }
 }
 
 export async function readBook(env: Env, target: 'draft' | 'live' | number) {
