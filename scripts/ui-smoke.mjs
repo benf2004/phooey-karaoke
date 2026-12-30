@@ -32,8 +32,12 @@ function fakePlayerAPI() {
       this.state = -1
       node.dataset.mockVideo = videoId
       node.addEventListener('finish-song', () => this.change(0))
+      node.addEventListener('play-song', () => this.change(1))
+      node.addEventListener('block-song', () => events.onAutoplayBlocked())
       node.addEventListener('fail-song', () => events.onError({ data: 101 }))
       node.textContent = 'Local test player'
+      if (window.delayMockReady) return
+      if (window.mockAlreadyPlaying) this.state = 1
       queueMicrotask(() => events.onReady({ target: this }))
     }
     change(data) {
@@ -42,7 +46,7 @@ function fakePlayerAPI() {
       this.events.onStateChange({ target: this, data })
     }
     playVideo() {
-      this.change(1)
+      if (this.state !== 1) this.change(1)
     }
     pauseVideo() {
       this.change(2)
@@ -206,6 +210,57 @@ async function standalone(host) {
   console.log('Standalone playback, queue and handoff passed.')
 }
 
+async function reconnect() {
+  const host = await device()
+  await host.addInitScript(() => {
+    window.WebSocket = class extends WebSocket {
+      constructor(...args) {
+        super(...args)
+        window.testSocket = this
+      }
+    }
+  })
+  await start(host, true)
+  await checkLink(host, first)
+  await host.evaluate(() => {
+    window.delayMockReady = true
+  })
+  const player = host.locator('[data-mock-video]')
+  // Close the real local socket before dispatching callbacks in the same task,
+  // so the reports cannot reach the room until the client reconnects.
+  async function disconnected(...events) {
+    await player.evaluate((node, events) => {
+      window.testSocket.close()
+      for (const event of events) node.dispatchEvent(new Event(event))
+    }, events)
+    await visible(host.getByText('Reconnecting to the party…'))
+  }
+  await button(host, 'Play').click()
+  await disconnected('fail-song')
+  await visible(button(host, 'Retry'))
+  await button(host, 'Retry').click()
+  await disconnected('block-song')
+  await visible(button(host, 'Tap to play on this screen'))
+  await button(host, 'Restart').click()
+  await button(host, 'Tap to play on this screen').waitFor({ state: 'hidden' })
+  await disconnected('play-song', 'finish-song')
+  await visible(host.locator('.solo-intro'))
+
+  // Some players have started playback before onReady and emit no second
+  // playing event when asked to start again.
+  await host.evaluate(() => {
+    window.delayMockReady = false
+    window.mockAlreadyPlaying = true
+  })
+  await button(host, 'Play').click()
+  await visible(button(host, 'Pause'))
+  await disconnected('finish-song')
+  await visible(host.locator('.solo-intro'))
+  await end(host)
+  await host.context().close()
+  console.log('Disconnected startup, blocked playback and completion recovery passed.')
+}
+
 async function party(host) {
   // Read only the pairing frame from this test room, as a substitute for
   // scanning the private QR code. The original host still has to confirm.
@@ -292,6 +347,7 @@ try {
   await checkAdmin()
   const host = await device()
   await standalone(host)
+  await reconnect()
   await party(host)
   assert.deepEqual(failures, [], 'Unexpected browser errors')
 } catch (err) {

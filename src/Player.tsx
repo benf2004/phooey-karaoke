@@ -12,6 +12,7 @@ interface Player {
   unMute(): void
   destroy(): void
 }
+type Signal = 'playing' | 'paused' | 'ended' | 'blocked' | 'failed'
 type Provider = { Player: new (node: Element, options: Record<string, unknown>) => Player }
 declare global {
   interface Window {
@@ -55,19 +56,56 @@ export function YouTube({ room, send, online }: { room: Room; send: Send; online
   const latest = useRef(room)
   const [waiting, setWaiting] = useState(room.phase === 'playing')
   const [loaded, setLoaded] = useState(false)
-  const wasOffline = useRef(false)
-  const missedEnd = useRef(false)
+  const connection = useRef<(online: boolean) => void>(undefined)
+  const signal = useRef<(status: Signal) => void>(undefined)
   latest.current = room
   const { turn, attempt } = room
   useEffect(() => {
     let alive = true,
       instance: Player | undefined
     let timer: ReturnType<typeof setTimeout>
-    const report = (status: string, position?: number) => {
-      if (!alive) return
-      send({ type: 'player', turn, attempt, status, position }).catch(() => {
-        if (status === 'ended' && alive) missedEnd.current = true
-      })
+    // Keep unacknowledged transitions with this attempt, including errors before
+    // onReady. The room must receive "playing" before it can accept "ended".
+    let connected = online
+    let delivering = false
+    let terminal = false
+    let started = false
+    const pending: Signal[] = []
+    async function flush() {
+      if (delivering) return
+      delivering = true
+      try {
+        while (alive && connected && pending.length) {
+          await send({ type: 'player', turn, attempt, status: pending[0] })
+          pending.shift()
+        }
+      } catch {
+        // A closed socket rejects in-flight messages. Retry after the new snapshot.
+      } finally {
+        delivering = false
+      }
+    }
+    function report(status: Signal) {
+      if (!alive || terminal) return
+      if (status === 'playing') {
+        started = true
+        setWaiting(false)
+      }
+      if ((status === 'paused' || status === 'ended') && !started) return
+      terminal = status === 'ended' || status === 'failed'
+      if (pending.at(-1) !== status) pending.push(status)
+      void flush()
+    }
+    signal.current = report
+    connection.current = (online) => {
+      if (connected === online) return
+      connected = online
+      if (!connected) return
+      if (pending.length) return void flush()
+      const state = player.current?.getPlayerState()
+      if (state === 0) report('ended')
+      else if (state === 1 && latest.current.phase !== 'playing') report('playing')
+      else if (state === 2 && latest.current.phase === 'playing') report('paused')
     }
     const wrapper = node.current!
     const inner = document.createElement('div')
@@ -91,17 +129,14 @@ export function YouTube({ room, send, online }: { room: Room; send: Send; online
           events: {
             onReady: ({ target }: { target: Player }) => {
               clearTimeout(timer)
-              if (!alive) return
+              if (!alive || terminal) return
               player.current = target
               volume(target, latest.current)
               setLoaded(true)
             },
             onStateChange: ({ data }: { data: number }) => {
-              if (!alive) return
-              if (data === 1) {
-                setWaiting(false)
-                report('playing')
-              } else if (data === 2 && latest.current.phase === 'playing') report('paused')
+              if (data === 1) report('playing')
+              else if (data === 2 && latest.current.phase !== 'paused') report('paused')
               else if (data === 0) report('ended')
             },
             onAutoplayBlocked: () => report('blocked'),
@@ -112,12 +147,17 @@ export function YouTube({ room, send, online }: { room: Room; send: Send; online
       .catch(() => report('failed'))
     const progress = setInterval(() => {
       const p = player.current
-      if (p && p.getPlayerState() === 1) report('position', p.getCurrentTime())
+      if (connected && !terminal && p?.getPlayerState() === 1)
+        send({ type: 'player', turn, attempt, status: 'position', position: p.getCurrentTime() }).catch(
+          () => {},
+        )
     }, 15000)
     return () => {
       alive = false
       clearInterval(progress)
       clearTimeout(timer)
+      signal.current = undefined
+      connection.current = undefined
       player.current = undefined
       instance?.destroy()
     }
@@ -127,10 +167,11 @@ export function YouTube({ room, send, online }: { room: Room; send: Send; online
     if (!loaded || !p) return
     if (room.phase === 'paused') p.pauseVideo()
     if (room.phase === 'loading') {
+      // playVideo() need not emit a new callback if playback has already started.
+      if (p.getPlayerState() === 1) return signal.current?.('playing')
       p.playVideo()
       const timer = setTimeout(() => {
-        if (p.getPlayerState() !== 1)
-          send({ type: 'player', turn, attempt, status: 'blocked' }).catch(() => {})
+        signal.current?.(p.getPlayerState() === 1 ? 'playing' : 'blocked')
       }, 13000)
       return () => clearTimeout(timer)
     }
@@ -139,23 +180,8 @@ export function YouTube({ room, send, online }: { room: Room; send: Send; online
     if (player.current) volume(player.current, room)
   }, [room.volume, room.muted])
   useEffect(() => {
-    if (!online) {
-      wasOffline.current = true
-      return
-    }
-    if (wasOffline.current && player.current) {
-      wasOffline.current = false
-      const state = player.current.getPlayerState()
-      const status =
-        missedEnd.current || state === 0 ? 'ended' : state === 1 ? 'playing' : state === 2 ? 'paused' : null
-      if (status)
-        send({ type: 'player', turn, attempt, status })
-          .then(() => {
-            missedEnd.current = false
-          })
-          .catch(() => {})
-    }
-  }, [online, send, attempt, turn])
+    connection.current?.(online)
+  }, [online])
   return (
     <div className="video-wrap">
       <div className="player" ref={node} />
