@@ -1,7 +1,7 @@
 import type { Env } from './env'
 import type { AdminBook, Book, Candidate, Source } from '../shared/catalog'
 import { CatalogError, DAY, check, stored, unavailable, validId, youtube } from './youtube'
-import { conflict, edition, readBook, writeEdition } from './songbook'
+import { conflict, edition, readBook, writeEdition, type ReviewedSource } from './songbook'
 
 type Item = { item: string; video: string }
 type Row = {
@@ -129,7 +129,7 @@ export async function sourceAction(
   } else throw new CatalogError('Unknown playlist action.')
 }
 
-async function reviewList(env: Env, book: Book) {
+async function reviewList(env: Env, book: Book, selected?: Set<string>) {
   const linked = await env.DB.prepare('SELECT * FROM playlist_sources ORDER BY rowid').all<Row>()
   const choices = await env.DB.prepare('SELECT source,video FROM playlist_decisions').all<{
     source: string
@@ -137,13 +137,25 @@ async function reviewList(env: Env, book: Book) {
   }>()
   const decided = new Set(choices.results.map((d) => d.source + ':' + d.video))
   const pending = new Map<string, Set<string>>()
+  const selections: ReviewedSource[] = []
   const sources: Source[] = linked.results.map((row) => {
     const items: Item[] = JSON.parse(row.snapshot)
+    const ids = new Set<string>()
     for (const { video } of items) {
       if (decided.has(row.id + ':' + video)) continue
       if (!pending.has(video)) pending.set(video, new Set())
       pending.get(video)!.add(row.id)
+      // Candidates are grouped globally, but their order belongs to each source.
+      if (selected?.has(video)) ids.add(video)
     }
+    if (ids.size)
+      selections.push({
+        source: row.id,
+        list: row.list_id,
+        last: row.last_ms,
+        snapshot: row.snapshot,
+        ids: [...ids],
+      })
     return {
       id: row.id,
       listId: row.list_id,
@@ -164,7 +176,7 @@ async function reviewList(env: Env, book: Book) {
     sources: [...from],
     known: existing.has(id),
   }))
-  return { sources, review }
+  return { sources, review, selections }
 }
 
 export async function adminBook(env: Env): Promise<AdminBook> {
@@ -173,36 +185,35 @@ export async function adminBook(env: Env): Promise<AdminBook> {
     'SELECT rev FROM editions WHERE published=1 ORDER BY rev DESC LIMIT 20',
   ).all<{ rev: number }>()
   const history = versions.results.map((row) => row.rev)
-  return { book, publishedRev: history[0], history, ...(await reviewList(env, book)) }
+  const { sources, review } = await reviewList(env, book)
+  return { book, publishedRev: history[0], history, sources, review }
 }
 
 export async function review(env: Env, input: { ids: string[]; action: 'accept' | 'dismiss'; rev: number }) {
   const { ids, action, rev } = input
   if (!Array.isArray(ids) || !ids.length || !ids.every(validId) || !['accept', 'dismiss'].includes(action))
     throw new CatalogError('Select videos and choose a review action.')
-  const { book, sources, review } = await adminBook(env)
+  const book = await readBook(env, 'draft')
   if (book.rev !== rev) throw conflict()
   const selected = new Set(ids)
+  const { review, selections } = await reviewList(env, book, selected)
   const candidates = review.filter((c) => selected.has(c.video.id))
   if (candidates.length !== selected.size)
     throw new CatalogError('These items changed. Refresh the review list.', 409)
   if (action === 'accept') {
-    const targets = new Map(sources.map((s) => [s.id, book.lists.find((l) => l.id === s.listId)]))
-    for (const { video, known, sources: from } of candidates) {
+    for (const { video, known } of candidates) {
       if (!video.available) throw new CatalogError('Select only available versions.', 422)
       if (!known) book.videos.push({ ...video, songId: video.id })
-      for (const source of from) {
-        const list = targets.get(source)
-        if (!list)
-          throw new CatalogError(
-            'The destination playlist was removed. Restore it or unlink its source.',
-            409,
-          )
-        if (!list.ids.includes(video.id)) list.ids.push(video.id)
-      }
+    }
+    const targets = new Map(book.lists.map((list) => [list.id, list]))
+    for (const selection of selections) {
+      const list = targets.get(selection.list)
+      if (!list)
+        throw new CatalogError('The destination playlist was removed. Restore it or unlink its source.', 409)
+      list.ids = [...new Set([...list.ids, ...selection.ids])]
     }
   }
-  await writeEdition(env, book, false, { ids, choice: action })
+  await writeEdition(env, book, false, { selections, choice: action })
 }
 
 export async function sync(env: Env) {

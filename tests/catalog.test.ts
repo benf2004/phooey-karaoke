@@ -261,7 +261,7 @@ test('full playlist scans stage 120 items, survive a failed final page, preserve
   const { api, env, fake, db } = fixture(t)
   const original = Array.from({ length: 120 }, (_, i) => id(i))
   fake.playlists.set(source, original)
-  fake.playlists.set(second, [id(34), id(35), id(35)])
+  fake.playlists.set(second, [id(35), id(34), id(35)])
   await api('admin/catalog', {
     action: 'save',
     book: { rev: 0, videos: [], lists: [list('pop'), list('dance')] },
@@ -278,7 +278,7 @@ test('full playlist scans stage 120 items, survive a failed final page, preserve
   assert.equal(admin.review[34].sources.length, 2)
   assert.equal(admin.sources[1].duplicates, 1)
   admin = await api('admin/review', { action: 'accept', rev: admin.book.rev, ids: original.slice(0, 100) })
-  assert.equal(admin.book.lists[1].ids.length, 2)
+  assert.deepEqual(admin.book.lists[1].ids, [id(35), id(34)])
   assert.equal(admin.book.videos.length, 100)
   assert.equal((await api<Book>('catalog')).videos.length, 0)
   admin = await api('admin/review', { action: 'dismiss', rev: admin.book.rev, ids: original.slice(100) })
@@ -321,6 +321,56 @@ test('full playlist scans stage 120 items, survive a failed final page, preserve
   assert.equal(unlinked.sources.length, 1)
   assert.equal(unlinked.book.videos.length, 100)
 })
+
+async function concurrentReview(t: TestContext, update: (db: DatabaseSync) => void) {
+  const { api, db, env, fake } = fixture(t)
+  fake.playlists.set(source, [id(1)])
+  await api('admin/catalog', {
+    action: 'save',
+    book: { rev: 0, videos: [], lists: [list('pop'), list('rock')] },
+  })
+  const before = await api('admin/sources', { action: 'add', url: source, listId: 'pop' })
+  // Interleave the external change after the review read, just before the D1 transaction.
+  const batch = env.DB.batch.bind(env.DB)
+  t.mock.method(
+    env.DB,
+    'batch',
+    (writes: D1PreparedStatement[]) => {
+      update(db)
+      return batch(writes)
+    },
+    { times: 1 },
+  )
+  return { api, db, before }
+}
+
+test('a source linked while saving stays available for separate review', async (t) => {
+  const { api, before } = await concurrentReview(t, (db) => {
+    db.prepare(
+      `INSERT INTO playlist_sources(id,list_id,next_ms,snapshot)
+      SELECT ?, 'rock', next_ms, snapshot FROM playlist_sources WHERE id=?`,
+    ).run(second, source)
+  })
+  const after = await api('admin/review', { action: 'dismiss', rev: before.book.rev, ids: [id(1)] })
+  assert.deepEqual(
+    after.review.map((c) => c.sources),
+    [[second]],
+  )
+  assert.equal(after.review[0].video.id, id(1))
+})
+
+for (const [change, update] of [
+  ['rescan', "UPDATE playlist_sources SET snapshot='[]'"],
+  ['destination change', "UPDATE playlist_sources SET list_id='rock'"],
+  ['unlink', 'DELETE FROM playlist_sources'],
+]) {
+  test('review leaves the draft and decisions untouched on a concurrent ' + change, async (t) => {
+    const { api, db, before } = await concurrentReview(t, (connection) => connection.exec(update))
+    await api('admin/review', { action: 'accept', rev: before.book.rev, ids: [id(1)] }, 409)
+    assert.deepEqual((await api('admin/catalog')).book, before.book)
+    assert.deepEqual(db.prepare('SELECT * FROM playlist_decisions').all(), [])
+  })
+}
 
 test('metadata expiration and disabled sync do not mutate editorial rows', async (t) => {
   const { api, env, db, fake } = fixture(t)
