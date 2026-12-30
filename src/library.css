@@ -1,0 +1,93 @@
+.lib-editor {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: .975rem;
+}
+.lib-editor .lib-plain {
+  display: block;
+  min-inline-size: 0;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.lib-editor h3 {
+  margin: 24px 0 10px;
+  font: 900 1.25rem/1.2 var(--heading);
+  letter-spacing: -.02em;
+}
+.lib-editor .lib-section h3 {margin: 0}
+.lib-editor p {line-height: 1.5; margin: 8px 0 12px}
+.lib-editor small {font-size: .875rem; line-height: 1.4; color: var(--muted)}
+.lib-editor :is(input, select).field {display: block; max-width: 100%; width: 100%; min-width: 0; font-size: 1rem}
+.lib-workbar, .lib-tools, .lib-footer, .lib-open, .lib-section, .lib-check, .lib-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 10px;
+}
+.lib-tools, .lib-workbar, .lib-section, .lib-footer {flex-wrap: wrap}
+.lib-workbar, .lib-footer, .lib-section {justify-content: space-between}
+.lib-workbar {padding-bottom: 16px; margin-bottom: 18px; border-bottom: 1px solid var(--line)}
+.lib-workbar small, .lib-row small, .lib-compare small {display: block; margin-top: 3px; font-weight: 500}
+.lib-footer {margin: 20px 0; padding-top: 12px; border-top: 1px solid var(--line)}
+.lib-tools .field {flex: 1 1 210px}
+.lib-tools>.sb-text {margin-right: 4px}
+.lib-tools small {flex: 1 1 220px}
+.lib-tools {margin: 7px 0}
+.lib-workbar .lib-tools {margin: 0}
+.lib-editor summary {cursor: pointer; min-height: 44px; padding: 12px 0; color: var(--accent); font-weight: 700}
+.lib-editor summary svg {vertical-align: middle}
+.lib-options, .lib-grid, .lib-compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+  column-gap: 16px;
+}
+.lib-compare {max-height: 50vh; overflow: auto}
+.lib-field {min-width: 0; display: grid; gap: 6px; font-weight: 700; margin: 10px 0}
+.lib-section {margin: 20px 0 4px}
+.lib-check {min-height: 44px; font-weight: 600; cursor: pointer; padding-block: 4px}
+.lib-check input {flex: none}
+.lib-editor .lib-row {border-bottom: 1px solid var(--line); gap: 5px; padding: 6px 0; min-height: 56px}
+.lib-open, .lib-row>span:first-child, .lib-open>span:first-child, .lib-open>.sb-art+span {
+  min-width: 0;
+  text-align: left;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.lib-open {
+  width: 100%;
+  color: var(--ink);
+  font: inherit;
+  background: transparent;
+  border: none;
+  padding: 4px 0;
+  min-height: 44px;
+  cursor: pointer;
+}
+.lib-open>svg, .lib-row>.icon-btn {flex: none}
+.lib-open:hover {color: var(--accent)}
+.lib-open strong svg {vertical-align: middle; margin-left: 6px; color: var(--accent)}
+.lib-open .sb-art {width: 42px; height: 42px; border-radius: 10px}
+.lib-source {border-bottom: 1px solid var(--line); padding: 4px 0 8px}
+.lib-source p {margin: 1px 0; font-size: .94rem}
+.lib-source a {margin-left: 10px; font-size: .9rem; text-decoration: none; max-width: calc(100% - 10px)}
+.lib-phone {
+  width: min(410px, calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+  padding: 16px;
+  background: var(--bg);
+  color: var(--ink);
+  border: 0;
+  border-radius: 16px;
+  margin: auto;
+}
+.lib-phone::backdrop {background: rgb(8 9 22 / 72%)}
+.lib-phone>.sb-line {margin-bottom: 16px}
+@container songbook (max-width: 480px) {
+  .lib-editor .lib-row {gap: 1px}
+  .lib-open .sb-art {width: 35px; height: 35px}
+  .lib-workbar .lib-tools {gap: 8px}
+  .lib-workbar .btn {font-size: .86rem; padding-inline: 10px}
+  .lib-source a {display: flex; margin: 0; max-width: 100%}
+}
