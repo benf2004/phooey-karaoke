@@ -4,11 +4,6 @@
   container: songbook / inline-size;
   overflow-wrap: anywhere;
 }
-.songbook .sb-title {
-  margin: 0 0 14px;
-  font: 900 clamp(1.65rem, 7.5cqi, 2.05rem)/1.14 var(--heading);
-  letter-spacing: -0.035em;
-}
 .sb-line,
 .sb-actions,
 .sb-tabs,
@@ -26,7 +21,7 @@
   flex-wrap: wrap;
 }
 .sb-query {
-  background: var(--paper);
+  background: var(--bg);
   color: var(--muted);
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -170,8 +165,7 @@
   flex: 1;
   min-width: 0;
 }
-.sb-list b,
-.sb-empty b {
+.sb-list b {
   font: 900 1.125rem/1.12 var(--heading);
   letter-spacing: -0.02em;
 }
@@ -188,8 +182,17 @@
   flex: none;
 }
 .sb-empty {
-  margin-top: 26px;
-  gap: 15px;
+  padding: clamp(36px, 10svh, 96px) 0 24px;
+  text-align: center;
+  flex-direction: column;
+  gap: 16px;
+}
+.sb-empty h2 {
+  font-size: clamp(1.35rem, 6cqi, 1.75rem);
+}
+.sb-empty img {
+  width: min(48%, 178px);
+  height: auto;
 }
 .sb-empty svg {
   flex: none;

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { History, RefreshCw, Save, Smartphone, Upload, X } from 'lucide-react'
+import { IconButton } from './common'
 import type { AdminBook, Book } from '../shared/catalog'
 import { api } from './api'
 import { Browser, SongSearch, VideoRow } from './SongPicker'
@@ -55,7 +56,6 @@ function PhonePreview({ book, close }: { book: Book; close: () => void }) {
         </button>
       </div>
       <section className="songbook">
-        <h2 className="sb-title">What’ll you sing?</h2>
         <SongSearch book={book} draw={(video) => <VideoRow video={video} />}>
           <Browser book={book} draw={(video) => <VideoRow video={video} />} />
         </SongSearch>
@@ -193,18 +193,30 @@ export function LibraryEditor({ tab, focusVideoId, onDirtyChange }: Props) {
   return (
     <div className="lib-editor songbook">
       <div className="lib-workbar">
-        <div>
-          <strong>
-            {dirty ? 'Unsaved changes' : book.rev === publishedRev ? 'Up to date' : 'Saved draft'}
-          </strong>
-          <small>
-            Draft {book.rev} · Published {publishedRev}
-          </small>
-        </div>
+        {(dirty || book.rev > 0) && (
+          <div>
+            <strong>
+              {dirty
+                ? 'Unsaved changes'
+                : book.rev === publishedRev
+                  ? 'Published revision ' + publishedRev
+                  : 'Saved draft'}
+            </strong>
+            {book.rev !== publishedRev && (
+              <small>
+                Draft {book.rev} · {publishedRev ? 'Published ' + publishedRev : 'Unpublished'}
+              </small>
+            )}
+          </div>
+        )}
         <div className="lib-tools">
-          <button className="sb-text" type="button" onClick={() => setPreview(true)} disabled={loading}>
-            <Smartphone size={17} /> Preview
-          </button>
+          <IconButton icon={RefreshCw} label="Reload draft" onClick={refresh} disabled={loading} />
+          <IconButton
+            icon={Smartphone}
+            label="Preview on phone"
+            onClick={() => setPreview(true)}
+            disabled={loading}
+          />
           <button
             className="btn"
             type="button"
@@ -280,32 +292,27 @@ export function LibraryEditor({ tab, focusVideoId, onDirtyChange }: Props) {
             <LibraryLists data={data} change={change} openImport={(id) => setImportId(id || '')} />
           </>
         )}
-        <div className="lib-footer">
-          <button type="button" className="sb-text" onClick={refresh}>
-            <RefreshCw size={16} /> Reload draft
-          </button>
-          {history.length > 1 && (
-            <details>
-              <summary>
-                <History size={16} /> Published history
-              </summary>
-              {history
-                .filter((rev) => rev !== publishedRev)
-                .map((rev) => (
-                  <div key={rev}>
-                    <button
-                      className="sb-text sb-delete"
-                      type="button"
-                      disabled={dirty}
-                      onClick={() => rollback(rev)}
-                    >
-                      Restore revision {rev}
-                    </button>
-                  </div>
-                ))}
-            </details>
-          )}
-        </div>
+        {history.length > 1 && (
+          <details className="lib-footer">
+            <summary>
+              <History size={16} /> Published history
+            </summary>
+            {history
+              .filter((rev) => rev !== publishedRev)
+              .map((rev) => (
+                <div key={rev}>
+                  <button
+                    className="sb-text sb-delete"
+                    type="button"
+                    disabled={dirty}
+                    onClick={() => rollback(rev)}
+                  >
+                    Restore revision {rev}
+                  </button>
+                </div>
+              ))}
+          </details>
+        )}
       </fieldset>
       {preview && <PhonePreview book={book} close={() => setPreview(false)} />}
     </div>

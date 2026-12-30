@@ -1,6 +1,6 @@
 # phooey! karaoke
 
-Run a private karaoke night from a laptop, invite singers with a QR code and pair a phone to run the show. **Sing on this device** keeps the player and queue on one screen. Guests need only a room code and a display name.
+Run a private karaoke night from a laptop, invite singers with a QR code and pair a phone to run the show. **Sing here** keeps the player and queue on one screen. Guests need only a room code and a display name.
 
 ## Run locally
 
@@ -29,7 +29,7 @@ Keep keys in the ignored local files or Cloudflare secrets. Never place them in 
 2. If using an extended display, choose **Open stage in a new tab**, move that tab to the TV, then select **Use this screen** and **Full screen**. Only the active stage plays. Keep the host controls private when pairing.
 3. Guests scan the invitation or enter the six-character code. For a remote, open **Settings → Pair host phone** privately. Scan within five minutes and confirm the phone on the original computer. The public QR code only grants guest access.
 4. Type to search the published songbook. Submit to search YouTube if the match is unclear. **Search YouTube** forces a live query. Paste a video link to request a specific version. The heart saves a browser-local reference. The site stores no list of a guest’s favorites.
-5. The queue starts with fair rotation, Open requests and two waiting songs per guest. Review only outside versions, review all requests, or restrict guests to published versions. Locks and per-guest restrictions operate separately. Choose **Singing as** to add songs for someone sharing the device.
+5. The queue starts with fair rotation, Open requests and two waiting songs per guest. Review only outside versions, review all requests, or restrict guests to published versions. Locks and per-guest restrictions operate separately. Select your singer name in the header to add songs for someone sharing the device.
 6. A five-second introduction announces the singer. Pause the countdown, start now or disable automatic starts. A blocked player needs a tap on the stage. A failed video can be replaced without surrendering the turn. If the stage disconnects during the countdown, reconnect it and resume.
 7. Use **Settings → End party** to close the room. Favorites persist in the same browser. Standalone sessions have no guest invitation, pairing or public lobby listing.
 

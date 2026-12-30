@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850 390" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="violet" x2=".45" y2="1">
+      <stop stop-color="#d5c9ff"/><stop offset="1" stop-color="#8275ea"/>
+    </linearGradient>
+    <linearGradient id="pink" x2=".45" y2="1">
+      <stop stop-color="#ffb1d6"/><stop offset="1" stop-color="#ef6596"/>
+    </linearGradient>
+    <path id="spark" d="M0-9Q1-1 8 0Q1 1 0 9Q-1 1-8 0Q-1-1 0-9"/>
+  </defs>
+  <path transform="translate(96 164) rotate(-13) scale(.62)" fill="url(#violet)"
+    d="M-16 19C-32 13-48 30-38 40C-29 48-8 39-8 26V-10L25-15V11C8 7-5 22 3 31C11 40 33 31 33 18V-31Q33-39 25-37L-10-30Q-16-29-16-22Z"/>
+  <path transform="translate(756 190) rotate(18) scale(.58)" fill="url(#pink)"
+    d="M0 25Q-7 24-13 27C-29 35-25 52-8 48Q8 45 8 31V-6Q20 0 25-2Q30-4 29-11Q28-17 22-19L7-26Q0-29 0-22Z"/>
+  <g fill="#fff2bb">
+    <use href="#spark" x="183" y="106"/>
+    <use href="#spark" x="739" y="264"/>
+  </g>
+  <g fill="#c2bafe">
+    <use href="#spark" transform="translate(44 241) scale(.6)"/>
+    <use href="#spark" transform="translate(119 292) scale(.83)"/>
+    <use href="#spark" transform="translate(640 110) scale(.72)"/>
+    <use href="#spark" transform="translate(798 126) scale(.47)"/>
+  </g>
+  <g fill="#ff9ac1">
+    <use href="#spark" transform="translate(61 97) scale(.41)"/>
+    <use href="#spark" transform="translate(796 277) scale(.46)"/>
+  </g>
+</svg>

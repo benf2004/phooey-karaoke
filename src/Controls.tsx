@@ -16,9 +16,11 @@ import {
   Mic2,
   Ellipsis,
   UsersRound,
+  ExternalLink,
+  LoaderCircle,
 } from 'lucide-react'
 import type { Room, Entry, Settings } from '../shared/types'
-import { Dialog } from './common'
+import { Dialog, IconButton } from './common'
 import type { Run } from './useRoom'
 
 function songTime(s?: number) {
@@ -43,51 +45,50 @@ export function Playback({ room, run }: { room: Room; run: Run }) {
   const { phase, turn, attempt, deadline } = room
   const action = (type: string) => run({ type, turn, attempt, deadline })
   const pause = phase === 'intro' || phase === 'playing'
+  const retry = phase === 'failed'
+  const manual = phase === 'held' && !room.settings.auto
+  const label = pause
+    ? 'Pause'
+    : retry
+      ? 'Retry'
+      : phase === 'loading'
+        ? 'Loading…'
+        : manual
+          ? 'Start now'
+          : 'Resume'
   const [level, setLevel] = useState<number>()
   return (
     <div className="transport">
       {room.current && (
         <>
-          <button
-            className="btn primary"
+          <IconButton
+            className="primary"
+            icon={pause ? Pause : retry ? RotateCcw : phase === 'loading' ? LoaderCircle : Play}
+            label={label}
             disabled={!room.stageOnline || phase === 'loading'}
-            onClick={() => action(pause ? 'pause' : phase === 'failed' ? 'restart' : 'resume')}
-          >
-            {pause ? <Pause size={18} /> : <Play size={18} />}
-            {pause
-              ? 'Pause'
-              : phase === 'failed'
-                ? 'Retry'
-                : phase === 'loading'
-                  ? 'Loading…'
-                  : phase === 'held' && !room.settings.auto
-                    ? 'Start now'
-                    : 'Resume'}
-          </button>
+            onClick={() => action(pause ? 'pause' : retry ? 'restart' : 'resume')}
+          />
           {phase === 'intro' || (phase === 'held' && room.settings.auto) ? (
             <button className="btn" disabled={!room.stageOnline} onClick={() => action('start')}>
               Start now
             </button>
           ) : (
-            <button
-              className="icon-btn"
-              title="Restart"
-              aria-label="Restart"
-              disabled={!room.stageOnline}
-              onClick={() => action('restart')}
-            >
-              <RotateCcw size={20} />
-            </button>
+            !retry &&
+            !manual && (
+              <IconButton
+                icon={RotateCcw}
+                label="Restart"
+                disabled={!room.stageOnline}
+                onClick={() => action('restart')}
+              />
+            )
           )}
-          <button
-            className="icon-btn"
+          <IconButton
+            icon={SkipForward}
+            label="Skip"
             disabled={!room.stageOnline}
-            title="Skip"
-            aria-label="Skip"
             onClick={() => action('skip')}
-          >
-            <SkipForward size={21} />
-          </button>
+          />
           {!!room.queue.length && (
             <button className="btn" disabled={!room.stageOnline} onClick={() => action('passTurn')}>
               Pass turn
@@ -96,14 +97,12 @@ export function Playback({ room, run }: { room: Room; run: Run }) {
         </>
       )}
       <div className="level">
-        <button
-          className="icon-btn"
+        <IconButton
+          icon={room.muted ? VolumeX : Volume2}
           disabled={!room.stageOnline}
-          aria-label={room.muted ? 'Unmute' : 'Mute'}
+          label={room.muted ? 'Unmute' : 'Mute'}
           onClick={() => run({ type: 'volume', volume: room.volume, muted: !room.muted })}
-        >
-          {room.muted ? <VolumeX size={20} /> : <Volume2 size={20} />}
-        </button>
+        />
         <input
           type="range"
           aria-label="Player volume"
@@ -156,7 +155,7 @@ export function Lineup({ room, run }: Props) {
               target="_blank"
               rel="noreferrer"
             >
-              Check version on YouTube
+              YouTube <ExternalLink size={15} />
             </a>
           )}
         </div>
@@ -198,7 +197,7 @@ export function Lineup({ room, run }: Props) {
   return (
     <section className="stack">
       <div className="row between wrap">
-        <h2>Queue</h2>
+        <span className="muted">{room.settings.fair ? 'Fair rotation' : 'Request order'}</span>
         {room.host && !room.solo && <LockButton room={room} run={run} />}
       </div>
       {room.pending.length > 0 && (
@@ -216,14 +215,13 @@ export function Lineup({ room, run }: Props) {
           </div>
         </div>
       )}
-      <div className="row between">
-        <h3>Up next</h3>
-        <span className="muted">{room.settings.fair ? 'Fair rotation' : 'Request order'}</span>
-      </div>
       {!room.queue.length ? (
-        <p className="empty">No songs waiting. Pick one in Songs.</p>
+        <p className="empty">No songs waiting.</p>
       ) : (
-        <ol>{room.queue.map((item, index) => listing(item, false, index))}</ol>
+        <>
+          <h3>Up next</h3>
+          <ol>{room.queue.map((item, index) => listing(item, false, index))}</ol>
+        </>
       )}
       {waiting && (
         <Dialog title={waiting.video.title} close={() => setDetails(undefined)}>
@@ -268,19 +266,20 @@ export function Options({ room, run, pair, close }: Props & { pair: () => void; 
               <option value="book">Songbook only</option>
             </select>
           </label>
-          <p className="muted">
-            {
+          {settings.mode !== 'open' && (
+            <p className="muted">
               {
-                open: 'All requests go straight into the queue.',
-                review: 'Only versions outside the songbook need approval.',
-                approve: 'Review every guest request in Queue.',
-                book: 'Guests can request only published versions.',
-              }[settings.mode]
-            }
-          </p>
+                {
+                  review: 'Only versions outside the songbook need approval.',
+                  approve: 'Review every guest request in Queue.',
+                  book: 'Guests can request only published versions.',
+                }[settings.mode]
+              }
+            </p>
+          )}
           <LockButton room={room} run={run} />
           <label className="row between">
-            Waiting songs per singer
+            Queue limit per singer
             <input
               className="field count"
               type="number"
@@ -298,14 +297,22 @@ export function Options({ room, run, pair, close }: Props & { pair: () => void; 
       )}
       <label className="option">
         Fair rotation
-        <input type="checkbox" checked={settings.fair} onChange={(e) => change({ fair: e.target.checked })} />
+        <input
+          role="switch"
+          type="checkbox"
+          checked={settings.fair}
+          onChange={(e) => change({ fair: e.target.checked })}
+        />
       </label>
-      <p className="muted">
-        {settings.fair ? 'Take turns before someone sings again.' : 'Play songs in request order.'}
-      </p>
+      {!settings.fair && <p className="muted">Songs play in request order.</p>}
       <label className="option">
-        Start automatically after 5 seconds
-        <input type="checkbox" checked={settings.auto} onChange={(e) => change({ auto: e.target.checked })} />
+        Auto-start after 5 seconds
+        <input
+          role="switch"
+          type="checkbox"
+          checked={settings.auto}
+          onChange={(e) => change({ auto: e.target.checked })}
+        />
       </label>
       {room.original &&
         !room.solo &&

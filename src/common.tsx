@@ -1,6 +1,21 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { X, ArrowRight, KeyRound } from 'lucide-react'
+import { X, ArrowRight, type LucideIcon } from 'lucide-react'
+import type { ComponentPropsWithoutRef } from 'react'
 import { api } from './api'
+
+type IconAction = Omit<ComponentPropsWithoutRef<'button'>, 'children'> & {
+  icon: LucideIcon
+  label: string
+  size?: number
+}
+
+export function IconButton({ icon: Icon, label, size = 20, className = '', ...props }: IconAction) {
+  return (
+    <button type="button" className={'icon-btn ' + className} aria-label={label} title={label} {...props}>
+      <Icon size={size} aria-hidden="true" />
+    </button>
+  )
+}
 
 export function Logo({ dark = false, label = true }: { dark?: boolean; label?: boolean }) {
   return (
@@ -45,9 +60,7 @@ export function Dialog({
       <div className="modal-body">
         <div className="row between">
           <h2>{title}</h2>
-          <button type="button" className="icon-btn" aria-label="Close" onClick={close}>
-            <X />
-          </button>
+          <IconButton icon={X} label="Close" onClick={close} />
         </div>
         {children}
       </div>
@@ -85,18 +98,13 @@ export function KeyForm({ admin = false, done }: { admin?: boolean; done: () => 
           required
         />
       </label>
-      <p className="muted">
-        {admin
-          ? 'Only site administrators can manage the library.'
-          : 'Ask the organizer for a key. This browser will remember it for 90 days.'}
-      </p>
+      {!admin && <p className="muted">This browser remembers your key for 90 days.</p>}
       {error && (
         <p role="alert" className="error">
           {error}
         </p>
       )}
       <button className="btn primary" disabled={busy}>
-        <KeyRound size={18} />
         {busy ? 'Checking…' : 'Continue'} <ArrowRight size={18} />
       </button>
     </form>

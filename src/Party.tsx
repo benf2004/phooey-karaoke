@@ -12,7 +12,7 @@ import {
   ChevronDown,
 } from 'lucide-react'
 import type { Video, Action } from '../shared/types'
-import { Logo, Status, Dialog } from './common'
+import { Logo, Status, Dialog, IconButton } from './common'
 import { useRoom } from './useRoom'
 import { Stage, QR, invite } from './Stage'
 import { Songs } from './Songs'
@@ -147,9 +147,7 @@ export default function Party({ code, page }: { code: string; page: string }) {
         {stageElement}
         {!online && <p role="status">Reconnecting…</p>}
         {room.display && !room.current && (
-          <button type="button" className="btn" onClick={fullscreen}>
-            <Maximize2 size={18} /> Full screen
-          </button>
+          <IconButton icon={Maximize2} label="Full screen" onClick={fullscreen} />
         )}
       </main>
     )
@@ -157,26 +155,39 @@ export default function Party({ code, page }: { code: string; page: string }) {
     <div className={'party' + (stage ? ' with-stage' : '')}>
       <header className="bar">
         <a href="/" aria-label="Phooey! Karaoke home">
-          <Logo />
+          <Logo label={false} />
         </a>
-        <div className="row">
+        {!stage && (
+          <strong className="room-name" title={room.name}>
+            {room.name}
+          </strong>
+        )}
+        <div className="row session-actions">
+          {host && !replacement && (
+            <button
+              className="singer-btn"
+              title="Change singer"
+              aria-label={'Singing as ' + label + '. Change singer'}
+              onClick={() => show('singer')}
+            >
+              <Mic2 size={18} aria-hidden="true" />
+              <b dir="auto">{label}</b>
+              <ChevronDown size={16} aria-hidden="true" />
+            </button>
+          )}
           {host && !room.solo && (
-            <button className="btn" onClick={() => show('share')}>
-              <QrCode size={18} />
+            <button className="btn room-code" title="Share invitation" onClick={() => show('share')}>
+              <QrCode size={19} aria-hidden="true" />
               {code}
             </button>
           )}
-          {!host && <span className="guest-name">{room.me.name}</span>}
-          {host && (
-            <button
-              className="icon-btn"
-              aria-label="Settings"
-              title="Settings"
-              onClick={() => show('settings')}
-            >
-              <Settings size={22} />
-            </button>
+          {!host && (
+            <span className="guest-name" title={room.me.name}>
+              <Mic2 size={17} aria-hidden="true" />
+              <b dir="auto">{room.me.name}</b>
+            </span>
           )}
+          {host && <IconButton icon={Settings} label="Settings" size={22} onClick={() => show('settings')} />}
         </div>
       </header>
       {!online && (
@@ -204,25 +215,17 @@ export default function Party({ code, page }: { code: string; page: string }) {
                       <MonitorUp size={20} />
                     </a>
                   )}
-                  <button
-                    className="icon-btn"
-                    aria-label="Full screen"
-                    title="Full screen"
-                    onClick={fullscreen}
-                  >
-                    <Maximize2 size={20} />
-                  </button>
+                  <IconButton icon={Maximize2} label="Full screen" onClick={fullscreen} />
                 </div>
               )}
             </div>
           </section>
         )}
         <section className="control-panel">
-          {!stage && (
+          {!stage && host && (
             <div className="party-caption">
-              <b>{room.name}</b>
-              {host && <Playback room={room} run={run} />}
-              {host && !room.stageOnline && <p className="error">Reconnect the stage to control playback.</p>}
+              <Playback room={room} run={run} />
+              {!room.stageOnline && <p className="error">Reconnect the stage to control playback.</p>}
             </div>
           )}
           {room.notice && (
@@ -252,7 +255,7 @@ export default function Party({ code, page }: { code: string; page: string }) {
                   {position === 0 ? 'You’re next.' : 'You’re #' + (position + 1) + ' in the queue.'}
                 </button>
               ) : null}
-              {!!room.pending.length && (
+              {!!room.pending.length && tab !== 'queue' && (
                 <button className="notice" onClick={() => setTab('queue')}>
                   Waiting for host approval ({room.pending.length})
                 </button>
@@ -274,22 +277,13 @@ export default function Party({ code, page }: { code: string; page: string }) {
             {tab === 'queue' ? (
               <Lineup room={room} run={run} />
             ) : (
-              <>
-                {host && !replacement && (
-                  <button className="singer-btn" onClick={() => show('singer')}>
-                    <Mic2 size={17} />
-                    Singing as <b>{label}</b>
-                    <ChevronDown size={16} />
-                  </button>
-                )}
-                <Songs
-                  room={room}
-                  tab={tab}
-                  onRequest={request}
-                  onQueue={() => setTab('queue')}
-                  suggestedQuery={query}
-                />
-              </>
+              <Songs
+                room={room}
+                tab={tab}
+                onRequest={request}
+                onQueue={() => setTab('queue')}
+                suggestedQuery={query}
+              />
             )}
           </div>
         </section>

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { CircleHelp, ArrowRight, MonitorPlay, UsersRound, ArrowLeft, LogOut } from 'lucide-react'
+import { CircleHelp, ArrowRight, MonitorPlay, UsersRound, ArrowLeft, LogOut, ShieldUser } from 'lucide-react'
 import { api } from './api'
 import { Dialog, Logo, Status, KeyForm, Terms, Privacy } from './common'
 import './style.css'
@@ -159,7 +159,7 @@ function Start({ solo, close }: { solo: boolean; close: () => void }) {
                     .catch((e) => setError(e.message))
                 }
               >
-                <LogOut size={16} /> Forget host access on this browser
+                <LogOut size={16} /> Forget host access
               </button>
             )}
           </form>
@@ -186,10 +186,14 @@ function Home() {
     <main className="home">
       <header>
         <Logo dark label={false} />
-        <button className="how" onClick={() => setMode('help')}>
-          <CircleHelp size={19} />
-          How to play
-        </button>
+        <nav aria-label="Utilities">
+          <a href="/admin" aria-label="Site admin" title="Site admin">
+            <ShieldUser size={22} aria-hidden="true" />
+          </a>
+          <button aria-label="How to play" title="How to play" onClick={() => setMode('help')}>
+            <CircleHelp size={23} aria-hidden="true" />
+          </button>
+        </nav>
       </header>
       <section className="welcome">
         <h1>
@@ -221,40 +225,34 @@ function Home() {
             pattern="[A-Z2-9]{6}"
             title="Enter the six letters or digits from the party screen"
           />
-          <button>
-            Join party <ArrowRight size={20} />
+          <button aria-label="Join party">
+            Join <ArrowRight size={21} aria-hidden="true" />
           </button>
         </form>
-        <div className="separator">or</div>
-        <button className="home-action host" onClick={() => setMode('party')}>
-          <UsersRound /> Start a party
-        </button>
-        <button className="home-action single" onClick={() => setMode('solo')}>
-          <MonitorPlay /> Sing on this device
-        </button>
+        <div className="home-actions">
+          <button className="host" onClick={() => setMode('party')}>
+            <UsersRound size={21} aria-hidden="true" /> Start a party
+          </button>
+          <button
+            title="Sing on this device"
+            aria-label="Sing here on this device"
+            onClick={() => setMode('solo')}
+          >
+            <MonitorPlay size={21} aria-hidden="true" /> Sing here
+          </button>
+        </div>
       </section>
-      <footer>
-        <a href="/privacy">Privacy</a>
-        <span>·</span>
-        <a href="/admin">Site admin</a>
-      </footer>
       {mode === 'help' && (
         <Dialog title="How to play" close={close}>
-          <h3>Join the party</h3>
+          <h3>Join</h3>
+          <p>Scan the QR code or enter the room code. Pick a name and add a song to the queue.</p>
+          <h3>Start a party</h3>
           <p>
-            Scan the QR code on the big screen or enter its six-character code. Pick a name, find a song and
-            join the queue.
+            Open the stage on your TV. Friends can request songs from their phones. Pair your phone in
+            Settings to control playback.
           </p>
-          <h3>Host a night</h3>
-          <p>
-            Start a party on the computer connected to your TV. Friends can request songs from their phones.
-            Pair your own phone from Settings to control the stage.
-          </p>
-          <h3>Share one screen</h3>
-          <p>
-            Choose Sing on this device to play alone or take turns around one laptop. You’ll need a host key
-            to start either mode.
-          </p>
+          <h3>Sing here</h3>
+          <p>Sing solo or take turns on one device.</p>
           <Terms />
         </Dialog>
       )}

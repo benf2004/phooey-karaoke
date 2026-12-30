@@ -4,6 +4,28 @@
 }
 .party .bar {
   position: relative;
+  gap: clamp(8px, 1.75vw, 26px);
+}
+.room-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: 900 1.12rem var(--heading);
+  letter-spacing: -0.025em;
+}
+.session-actions {
+  min-width: 0;
+  margin-left: auto;
+}
+.room-code {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  background: color-mix(in srgb, var(--accent) 10%, var(--paper));
+  border: none;
+  color: var(--accent);
 }
 .with-stage .party-grid {
   max-width: 1980px;
@@ -46,32 +68,36 @@
   padding-block: 12px;
   text-align: center;
 }
-.guest-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 35vw;
-  white-space: nowrap;
-}
 .badge {
   background: var(--accent);
   color: var(--paper);
   border-radius: 50%;
   padding: 0 6px;
 }
-.singer-btn {
+.singer-btn,
+.guest-name {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   min-height: 44px;
-  margin: -8px 0 10px;
-  color: var(--muted);
-  font-size: 0.94rem;
-  font-weight: 500;
-  max-width: 100%;
-}
-.singer-btn b {
   color: var(--accent);
-  overflow-wrap: anywhere;
+  font-size: 0.94rem;
+  max-width: min(30vw, 220px);
+  min-width: 0;
+}
+.singer-btn {
+  padding-inline: 10px;
+  border-radius: 12px;
+}
+.singer-btn:hover {
+  background: var(--bg);
+}
+.singer-btn b,
+.guest-name b {
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .notice,
 .cue,
@@ -140,15 +166,40 @@
   text-align: center;
 }
 .option {
+  cursor: pointer;
   min-height: 44px;
   display: flex;
   gap: 14px;
   align-items: center;
   justify-content: space-between;
 }
-.option input[type='checkbox'] {
-  width: 23px;
-  height: 23px;
+@media (forced-colors: none) {
+  .option input[role='switch'] {
+    cursor: pointer;
+    appearance: none;
+    flex: none;
+    margin: 0;
+    padding: 3px;
+    width: 44px;
+    height: 26px;
+    border-radius: 20px;
+    background: var(--muted);
+  }
+  .option input[role='switch']::before {
+    content: '';
+    display: block;
+    width: 20px;
+    height: 20px;
+    background: var(--paper);
+    border-radius: 50%;
+    transition: transform 0.15s ease;
+  }
+  .option input[role='switch']:checked {
+    background: var(--button);
+  }
+  .option input[role='switch']:checked::before {
+    transform: translateX(18px);
+  }
 }
 .count.field {
   width: 80px;
@@ -195,7 +246,6 @@
 }
 .party-caption .transport {
   justify-content: center;
-  margin-top: 8px;
 }
 .party-caption {
   background: var(--paper);
@@ -226,8 +276,30 @@
   }
 }
 @media (max-width: 520px) {
+  .party .bar {
+    padding: 7px 10px 7px 16px;
+  }
+  .singer-btn {
+    padding-inline: 5px;
+    gap: 4px;
+    max-width: 28vw;
+  }
+  .party .bar .room-code {
+    font-size: 0.84rem;
+    letter-spacing: 0.02em;
+    gap: 6px;
+  }
+  .party .room-name {
+    font-size: 1rem;
+  }
+  .party:not(.with-stage) .bar:has(.singer-btn) .room-name {
+    display: none;
+  }
+  .party:not(.with-stage) .bar:has(.guest-name) .session-actions {
+    flex: none;
+  }
   .party:not(.with-stage) .party-grid {
-    min-height: calc(100svh - 43px);
+    min-height: calc(100svh - 59px);
   }
   .with-stage .party-grid {
     max-width: none;
@@ -243,5 +315,14 @@
   }
   .tabs button {
     font-size: 0.82rem;
+  }
+}
+@media (max-width: 365px) {
+  .party .bar .logo picture,
+  .party .bar .logo img {
+    width: 64px;
+  }
+  .singer-btn svg:first-child {
+    display: none;
   }
 }

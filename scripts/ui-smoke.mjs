@@ -120,6 +120,9 @@ async function checkAdmin() {
   await visible(button(page, 'Add song'))
   await button(page, 'Playlists').click()
   await visible(button(page, 'Import playlist'))
+  await button(page, 'Preview on phone').click()
+  await visible(page.getByRole('dialog').getByRole('searchbox'))
+  await button(page, 'Close preview').click()
   await button(page, 'Sign out').click()
   await visible(page.getByLabel('Administrator key'))
   await page.context().close()
@@ -128,8 +131,13 @@ async function checkAdmin() {
 
 async function start(host, solo) {
   await host.goto(origin)
-  if (solo) await capture(host, 'home')
-  await button(host, solo ? 'Sing on this device' : 'Start a party').click()
+  if (solo) {
+    await capture(host, 'home')
+    await button(host, 'How to play').click()
+    await visible(host.getByRole('link', { name: 'Privacy & storage' }))
+    await host.keyboard.press('Escape')
+  }
+  await button(host, solo ? 'Sing here on this device' : 'Start a party').click()
   const key = host.getByLabel('Host access key')
   const singer = host.getByLabel('Your singer name')
   await visible(key.or(singer))
@@ -236,8 +244,8 @@ async function party(host) {
   await button(host, 'Settings').click()
   await host.getByLabel('Song requests').selectOption('review')
   await visible(host.getByText('Only versions outside the songbook need approval.'))
-  await host.getByLabel('Start automatically after 5 seconds').click()
-  await visible(host.getByRole('checkbox', { name: 'Start automatically after 5 seconds', checked: false }))
+  await host.getByLabel('Auto-start after 5 seconds').click()
+  await visible(host.getByRole('switch', { name: 'Auto-start after 5 seconds', checked: false }))
   await button(host, 'Pair host phone').click()
   await visible(host.getByRole('dialog').locator('.qr'))
   const remote = await device(true)

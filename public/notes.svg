@@ -8,13 +8,13 @@
 <g transform="translate(221 316) rotate(-13) scale(1.06)"><use href="#pair" y="5" fill="#53479f"/><use href="#pair" fill="url(#violet)"/></g><g transform="translate(335 568) rotate(16) scale(0.65)"><use href="#note" y="5" fill="#913c70"/><use href="#note" fill="url(#pink)"/></g><g transform="translate(1190 238) rotate(18) scale(0.95)"><use href="#note" y="5" fill="#913c70"/><use href="#note" fill="url(#pink)"/></g><g transform="translate(1242 514) rotate(12) scale(0.84)"><use href="#pair" y="5" fill="#53479f"/><use href="#pair" fill="url(#violet)"/></g>
 <use href="#glint" transform="translate(155 485) scale(0.75)" fill="#fff2bb"/>
 <use href="#glint" transform="translate(333 248) scale(0.88)" fill="#fff2bb"/>
-<use href="#glint" transform="translate(406 380) scale(0.42)" fill="#c2bafe"/>
+<use href="#glint" transform="translate(338 380) scale(0.42)" fill="#c2bafe"/>
 <use href="#glint" transform="translate(99 621) scale(0.51)" fill="#c2bafe"/>
 <use href="#glint" transform="translate(212 684) scale(0.84)" fill="#c2bafe"/>
-<use href="#glint" transform="translate(402 632) scale(0.52)" fill="#ff9ac1"/>
+<use href="#glint" transform="translate(292 686) scale(0.52)" fill="#ff9ac1"/>
 <use href="#glint" transform="translate(332 123) scale(0.46)" fill="#ff9ac1"/>
 <use href="#glint" transform="translate(1022 134) scale(0.54)" fill="#c2bafe"/>
-<use href="#glint" transform="translate(1072 332) scale(0.89)" fill="#fff2bb"/>
+<use href="#glint" transform="translate(1156 358) scale(0.89)" fill="#fff2bb"/>
 <use href="#glint" transform="translate(1311 322) scale(0.64)" fill="#c2bafe"/>
 <use href="#glint" transform="translate(1110 592) scale(0.96)" fill="#c2bafe"/>
 <use href="#glint" transform="translate(1306 653) scale(0.54)" fill="#ff9ac1"/>

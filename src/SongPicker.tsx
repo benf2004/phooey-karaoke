@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ChevronRight, CirclePlay, ExternalLink, Search, X } from 'lucide-react'
+import { ChevronRight, Headphones, ExternalLink, Search, X } from 'lucide-react'
+import { IconButton } from './common'
 import type { Video } from '../shared/types'
 import type { Book, Collection, SearchResult } from '../shared/catalog'
 import { api } from './api'
@@ -38,7 +39,7 @@ export function VideoRow({
         <div>
           <strong>{video.title || 'Unavailable video'}</strong>
           {video.youtubeTitle && video.youtubeTitle !== video.title && <small>{video.youtubeTitle}</small>}
-          {video.available === undefined && <small>Details unavailable · {video.id}</small>}
+          {video.available === undefined && <small>{video.id}</small>}
           {!!details.length && <small>{details.join(' · ')}</small>}
           {!!video.id && (
             <a className="sb-attribution" href={youtube} target="_blank" rel="noreferrer">
@@ -52,16 +53,15 @@ export function VideoRow({
           <span className="error">Unavailable</span>
         ) : (
           preview && (
-            <button
-              type="button"
-              className="sb-text"
+            <IconButton
+              label="Preview"
+              icon={Headphones}
+              className="accent"
               onClick={() => {
                 setShow(true)
                 dialog.current?.showModal()
               }}
-            >
-              <CirclePlay size={19} /> Preview
-            </button>
+            />
           )
         )}
         {children}
@@ -87,7 +87,6 @@ export function VideoRow({
           />
         )}
         <small>
-          Preview on this device ·{' '}
           <a href={youtube} target="_blank" rel="noreferrer">
             Watch on YouTube
           </a>
@@ -107,11 +106,8 @@ export function Browser({ book, draw }: { book: Book; draw: Draw }) {
   if (!active)
     return (
       <div className="sb-empty">
-        <ShelfArt index={1} />
-        <div>
-          <b>Pick the first song</b>
-          <p>Search YouTube or paste a video link. Featured playlists will appear here.</p>
-        </div>
+        <img src="/record.svg" alt="" width="176" height="124" />
+        <h2>What’ll you sing?</h2>
       </div>
     )
   return (
@@ -278,27 +274,30 @@ export function SongSearch({ book, room, draw, children, suggestedQuery = '' }: 
               <X size={18} />
             </button>
           )}
-          <button type="submit" aria-label={id ? 'Check video' : 'Search'} disabled={busy}>
+          <button
+            type="submit"
+            aria-label={id ? 'Check video' : 'Search'}
+            title={id ? 'Check video' : 'Search'}
+            disabled={busy}
+          >
             <Search size={21} />
           </button>
         </div>
-        {query && (
+        {query && !id && (
           <div className="sb-line sb-options">
-            {!id && (
-              <label>
-                <input
-                  type="checkbox"
-                  checked={karaoke}
-                  onChange={(event) => {
-                    setKaraoke(event.target.checked)
-                    reset()
-                  }}
-                />{' '}
-                Karaoke
-              </label>
-            )}
+            <label>
+              <input
+                type="checkbox"
+                checked={karaoke}
+                onChange={(event) => {
+                  setKaraoke(event.target.checked)
+                  reset()
+                }}
+              />{' '}
+              Karaoke
+            </label>
             <button type="button" className="sb-text" disabled={busy} onClick={() => submit(true)}>
-              {id ? 'Check YouTube link' : 'Search YouTube'} <ChevronRight size={16} />
+              Search YouTube <ChevronRight size={16} />
             </button>
           </div>
         )}

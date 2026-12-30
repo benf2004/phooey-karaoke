@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { ChartColumn, UsersRound, Music2, ListMusic, LogOut } from 'lucide-react'
-import { KeyForm, Logo, Status } from './common'
+import { IconButton, KeyForm, Logo, Status } from './common'
 import { api } from './api'
 import { AdminPanel } from './AdminPanel'
 import { LibraryEditor } from './LibraryEditor'
@@ -27,7 +27,7 @@ export default function Admin() {
   if (!signed)
     return (
       <Status>
-        <h1>Site administration</h1>
+        <h1>Admin</h1>
         {signed === false ? (
           <KeyForm admin done={() => setSigned(true)} />
         ) : (
@@ -42,8 +42,9 @@ export default function Admin() {
         <a href="/">
           <Logo />
         </a>
-        <button
-          className="btn"
+        <IconButton
+          icon={LogOut}
+          label="Sign out"
           onClick={() => {
             if (canLeave())
               api('access/admin', undefined, 'DELETE')
@@ -53,13 +54,10 @@ export default function Admin() {
                 })
                 .catch((e) => setError(e.message))
           }}
-        >
-          <LogOut size={18} />
-          Sign out
-        </button>
+        />
       </header>
       <main className="admin-main">
-        <h1>Site administration</h1>
+        <h1>Admin</h1>
         <nav className="tabs" aria-label="Administration">
           {sections.map(([key, name, Icon]) => (
             <button

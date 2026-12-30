@@ -100,18 +100,17 @@ function FavoriteList({
   return (
     <>
       <div className="sb-line">
-        <h2>Favorites</h2>
+        <span className="muted">Saved in this browser</span>
         {!!refs.length && (
           <button className="sb-text sb-delete" type="button" onClick={clear}>
             <Trash2 size={17} /> Clear all
           </button>
         )}
       </div>
-      <p className="muted">Saved in this browser. Clearing site data removes your favorites.</p>
       {!refs.length ? (
         <div className="sb-empty">
-          <Heart size={30} />
-          <p>Tap the heart beside a version to find it here at your next party.</p>
+          <Heart size={40} />
+          <p>Tap a song’s heart to save it here.</p>
         </div>
       ) : error ? (
         <p role="alert">
@@ -158,7 +157,7 @@ export function Songs({ room, tab, onRequest, onQueue, suggestedQuery }: Props) 
     : room.me.restricted
       ? 'The host has paused your requests.'
       : room.settings.locked
-        ? 'The host has locked requests. You can still browse and save favorites.'
+        ? 'The host has locked requests.'
         : !replacing &&
             room.settings.cap > 0 &&
             waiting.filter((entry) => entry.singer === room.me.id).length >= room.settings.cap
@@ -221,6 +220,7 @@ export function Songs({ room, tab, onRequest, onQueue, suggestedQuery }: Props) 
             <button
               type="button"
               className="icon-btn sb-like"
+              title={saved ? 'Remove from favorites' : 'Save to favorites'}
               aria-label={(saved ? 'Remove from' : 'Save to') + ' favorites — ' + video.title}
               aria-pressed={saved}
               onClick={() => favorite(reference)}
@@ -284,11 +284,7 @@ export function Songs({ room, tab, onRequest, onQueue, suggestedQuery }: Props) 
           </button>
         </div>
       )}
-      {only && (
-        <p className="sb-notice">
-          The host only accepts songbook versions. You can still save others for later.
-        </p>
-      )}
+      {only && <p className="sb-notice">Songbook requests only.</p>}
       {error && (
         <div role="alert" className="sb-notice">
           {error}{' '}
@@ -310,18 +306,15 @@ export function Songs({ room, tab, onRequest, onQueue, suggestedQuery }: Props) 
           }}
         />
       ) : (
-        <>
-          <h2 className="sb-title">What’ll you sing?</h2>
-          <SongSearch room={room.code} book={book || empty} draw={draw} suggestedQuery={suggestedQuery}>
-            {!book && !error ? (
-              <p role="status" className="muted">
-                Opening the songbook…
-              </p>
-            ) : (
-              <Browser book={book || empty} draw={draw} />
-            )}
-          </SongSearch>
-        </>
+        <SongSearch room={room.code} book={book || empty} draw={draw} suggestedQuery={suggestedQuery}>
+          {!book && !error ? (
+            <p role="status" className="muted">
+              Opening the songbook…
+            </p>
+          ) : (
+            <Browser book={book || empty} draw={draw} />
+          )}
+        </SongSearch>
       )}
     </section>
   )

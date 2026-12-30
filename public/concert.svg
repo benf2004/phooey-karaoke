@@ -1,20 +1,39 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" preserveAspectRatio="none">
-<defs>
-  <linearGradient id="beam" x1=".4" x2=".65" y2=".95"><stop stop-color="#c8beff" stop-opacity=".18"/><stop offset=".5" stop-color="#af9dfc" stop-opacity=".06"/><stop offset="1" stop-color="#a095ff" stop-opacity="0"/></linearGradient>
-  <linearGradient id="stage" x2="0" y2="1"><stop stop-color="#9880fb" stop-opacity=".11"/><stop offset=".23" stop-color="#574884" stop-opacity=".04"/><stop offset=".54" stop-color="#14152e" stop-opacity=".95"/></linearGradient>
-  <linearGradient id="ring"><stop stop-color="#fba0ee" stop-opacity=".52"/><stop offset=".32" stop-color="#aba3ff" stop-opacity=".12"/><stop offset=".68" stop-color="#aba3ff" stop-opacity=".12"/><stop offset="1" stop-color="#aba3ff" stop-opacity=".58"/></linearGradient>
-  <radialGradient id="light"><stop stop-color="#ddb9ff" stop-opacity=".26"/><stop offset="1" stop-color="#bfaffe" stop-opacity="0"/></radialGradient>
-  <g id="lamp">
-    <path d="M124-12L660 850L994 850L182-12Z" fill="url(#beam)"/>
-    <path d="M255-10L430 730H653L285-10Z" fill="url(#beam)" opacity=".56"/>
-    <ellipse cx="152" cy="-28" rx="192" ry="185" fill="url(#light)"/>
+  <defs>
+    <linearGradient id="beam" x1=".25" x2=".58" y2=".97">
+      <stop stop-color="#cac2ff" stop-opacity=".155"/>
+      <stop offset=".6" stop-color="#af9dfc" stop-opacity=".045"/>
+      <stop offset="1" stop-color="#a095ff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="stage" x2="0" y2="1">
+      <stop stop-color="#a084ed" stop-opacity=".11"/>
+      <stop offset=".25" stop-color="#594d87" stop-opacity=".04"/>
+      <stop offset=".68" stop-color="#14152e" stop-opacity=".98"/>
+    </linearGradient>
+    <linearGradient id="edge">
+      <stop stop-color="#dfa9fc" stop-opacity=".14"/>
+      <stop offset=".32" stop-color="#ffa8e7" stop-opacity=".6"/>
+      <stop offset=".5" stop-color="#ede1ff" stop-opacity=".9"/>
+      <stop offset=".68" stop-color="#ada6ff" stop-opacity=".65"/>
+      <stop offset="1" stop-color="#aba3ff" stop-opacity=".13"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#ccbfff" stop-opacity=".23"/>
+      <stop offset="1" stop-color="#bfaffe" stop-opacity="0"/>
+    </radialGradient>
+    <g id="lamp">
+      <path d="M124-12L570 830H1004L200-12Z" fill="url(#beam)"/>
+      <path d="M266-10L420 745H675L300-10Z" fill="url(#beam)" opacity=".48"/>
+      <ellipse cx="168" cy="-22" rx="238" ry="242" fill="url(#light)"/>
+    </g>
+  </defs>
+  <use href="#lamp"/>
+  <use href="#lamp" transform="translate(1440 0) scale(-1 1)"/>
+  <ellipse cx="720" cy="695" rx="591" ry="115" fill="url(#light)" opacity=".6"/>
+  <ellipse cx="720" cy="902" rx="935" ry="203" fill="url(#stage)" stroke="url(#edge)" stroke-width="1.5"/>
+  <g fill="none" stroke="url(#edge)">
+    <ellipse cx="720" cy="886" rx="895" ry="179" opacity=".55"/>
+    <ellipse cx="720" cy="862" rx="843" ry="140" opacity=".3"/>
+    <ellipse cx="720" cy="859" rx="797" ry="111" opacity=".19"/>
   </g>
-</defs>
-<use href="#lamp"/><use href="#lamp" transform="translate(1440 0) scale(-1 1)"/>
-<ellipse cx="720" cy="909" rx="1030" ry="214" fill="url(#stage)" stroke="url(#ring)" stroke-width="1.6"/>
-<g fill="none" stroke="url(#ring)">
- <ellipse cx="720" cy="882" rx="977" ry="178"/>
- <ellipse cx="720" cy="865" rx="911" ry="149"/>
- <ellipse cx="720" cy="859" rx="859" ry="131" opacity=".64"/>
-</g>
 </svg>

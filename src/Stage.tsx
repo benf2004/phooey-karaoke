@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
+import { UsersRound, Music2 } from 'lucide-react'
 import type { Room } from '../shared/types'
 import type { Send } from './useRoom'
 import { Logo } from './common'
@@ -46,28 +47,32 @@ function Invitation({ room }: { room: Room }) {
             Ready to sing
             <img src="/mic.svg" alt="!" />
           </h2>
-          <p>Pick a song to get started.</p>
         </div>
       ) : (
         <div className="invite">
           <div>
             <h2>{room.name}</h2>
-            <p>Scan to join or go to</p>
-            <strong>{location.host}</strong>
             <div className="invite-code">{room.code}</div>
+            <strong>{location.host}</strong>
           </div>
-          <QR value={invite(room.code)} />
+          <figure>
+            <QR value={invite(room.code)} />
+            <figcaption>Scan to join</figcaption>
+          </figure>
         </div>
       )}
       <div className="suggestions">
         {picks.length > 0 ? (
           <>
-            <b>Try singing</b> {picks.join('  ·  ')}
+            <Music2 aria-label="Try singing" /> {picks.join('  ·  ')}
           </>
         ) : room.solo ? (
           ''
         ) : (
-          guestCount(room)
+          <span className="guest-count" title="Guests connected">
+            <UsersRound aria-hidden="true" />
+            {guestCount(room)}
+          </span>
         )}
       </div>
     </>
@@ -76,7 +81,7 @@ function Invitation({ room }: { room: Room }) {
 
 function guestCount(room: Room) {
   const n = room.people.filter((p) => p.guest && p.online).length
-  return n === 1 ? '1 guest connected' : n + ' guests connected'
+  return n === 1 ? '1 guest' : n + ' guests'
 }
 
 function Intro({ room }: { room: Room }) {

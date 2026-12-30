@@ -28,7 +28,9 @@ The initial local browser test matched a hidden preview link. The assertion now 
 1. Created the isolated staging database and applied migrations 0001 and 0002.
 2. Deployed the protected initial version `03bf598c-1ce4-4b4e-ad46-6570024e14c2`. Verified stage membership, guest connection and admin access.
 3. Updated the preview to `4daa8405-b895-4eb5-a1a0-7ae27007a90f` with shared search reservations and a keyless fallback. Retested access, assets and lobby lifecycle. Both test lobbies were closed.
-4. Leave automatic staging sync off until a key and a test source are configured. Keep production separate until the remaining live checks pass.
+4. Updated the private preview to `e90dca7f-98cf-4ec9-b591-3cdca16d8755` with the simplified layouts and SVG controls. Unauthenticated requests to the home page and new record illustration returned 401. Signed-in checks covered the home page, help menu, privacy link and responsive artwork. Local checks covered ten home viewport sizes from 320 to 1920 pixels wide, party settings, the phone preview and the existing browser flows.
+
+Leave automatic staging sync off until a key and a test source are configured. Keep production separate until the remaining live checks pass.
 
 ## Live release checklist
 

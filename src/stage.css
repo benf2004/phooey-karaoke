@@ -28,8 +28,12 @@
 .display-only:has(> button) .stage {
   max-width: min(100vw, calc((100dvh - 60px) * 1.77778));
 }
-.display-only > .btn {
+.display-only > .icon-btn {
   margin: 8px;
+  color: #dfdefa;
+}
+.display-only > .icon-btn:hover:not(:disabled) {
+  background-color: #38385b;
 }
 .standby {
   aspect-ratio: 16/9;
@@ -82,6 +86,9 @@
   top: 6.5%;
   left: 4%;
   gap: 0.88cqi;
+}
+.with-stage .stage-host:not(:fullscreen) .screen .logo {
+  display: none;
 }
 .screen .logo picture,
 .screen .logo img {
@@ -193,9 +200,15 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.suggestions b {
-  margin-right: 0.8cqi;
-  color: #dedffa;
+.suggestions svg {
+  width: 1.2em;
+  height: 1.2em;
+  vertical-align: middle;
+  margin: -0.2em 0.3em 0 0;
+  color: #c3c2ff;
+}
+.guest-count {
+  font-variant-numeric: tabular-nums;
 }
 .invite,
 .solo-intro {
@@ -221,22 +234,33 @@
   line-height: 1.05;
   margin-bottom: 1.8cqi;
 }
-.invite p,
-.solo-intro p {
+.invite figure {
+  position: relative;
+  margin: 0;
+}
+.invite figcaption {
+  position: absolute;
+  top: calc(100% + 1.4cqi);
+  width: 100%;
+  text-align: center;
   color: #c6c6ef;
-  font-size: 2.6cqi;
+  font-size: max(10px, 2.1cqi);
 }
 .invite strong {
-  font-size: 2.5cqi;
+  color: #cfcee7;
+  font-size: 2.4cqi;
+  font-weight: 550;
   display: block;
   line-height: 1.24;
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 .invite-code {
   font: 900 7.4cqi/1.12 var(--heading);
   color: #c1bfff;
   letter-spacing: 0.06em;
-  margin-top: 1cqi;
+  margin: 1cqi 0;
+  white-space: nowrap;
 }
 .qr {
   display: block;
@@ -296,6 +320,9 @@
   }
 }
 @container (max-width:445px) {
+  .invite figcaption {
+    display: none;
+  }
   .screen .logo picture,
   .screen .logo img {
     width: 15.5cqi;

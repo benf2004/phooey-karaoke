@@ -170,15 +170,23 @@ label {
   width: 44px;
   min-width: 44px;
 }
+.icon-btn.primary {
+  background: var(--button);
+  color: var(--button-text);
+}
+.icon-btn.accent {
+  color: var(--accent);
+}
 .text-link {
   color: var(--accent);
 }
 @media (hover: hover) {
-  .icon-btn:hover:not(:disabled),
+  .icon-btn:not(.primary):hover:not(:disabled),
   .btn:not(.primary):hover:not(:disabled) {
     background: color-mix(in srgb, var(--accent) 11%, var(--paper));
   }
-  .btn.primary:hover:not(:disabled) {
+  .btn.primary:hover:not(:disabled),
+  .icon-btn.primary:hover:not(:disabled) {
     filter: brightness(1.09);
   }
   .text-link:hover {

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { IconButton } from './common'
 import { ArrowDown, ArrowLeft, ArrowUp, ChevronRight, Plus, Star, Trash2, X } from 'lucide-react'
 import type { AdminBook, Book, Collection } from '../shared/catalog'
 import { categories, moveBy, sections } from './songbook'
@@ -80,7 +81,6 @@ export function LibraryLists({ data, change, openImport }: Props) {
     return (
       <>
         <div className="sb-line">
-          <p className="muted">Empty playlists stay hidden. Featured playlists appear first.</p>
           <button className="btn primary" type="button" onClick={() => openImport()}>
             Import playlist
           </button>
@@ -89,14 +89,12 @@ export function LibraryLists({ data, change, openImport }: Props) {
           <section key={section}>
             <div className="lib-section">
               <h3>{sections[section]}</h3>
-              <button
-                className="sb-text"
-                type="button"
+              <IconButton
+                icon={Plus}
+                className="accent"
                 onClick={() => create(section)}
-                aria-label={'New playlist in ' + sections[section]}
-              >
-                <Plus size={17} /> New playlist
-              </button>
+                label={'New playlist in ' + sections[section]}
+              />
             </div>
             {[true, false].map((featured) => {
               const items = book.lists.filter((l) => l.section === section && !!l.featured === featured)
@@ -186,7 +184,7 @@ export function LibraryLists({ data, change, openImport }: Props) {
           checked={!!list.featured}
           onChange={(e) => update({ featured: e.target.checked })}
         />{' '}
-        Feature in {sections[list.section]}
+        Show first in {sections[list.section]}
       </label>
       <div className="lib-section">
         <h3>Playlist order</h3>

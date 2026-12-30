@@ -16,6 +16,7 @@ import {
 import type { Usage } from '../shared/catalog'
 import type { Lobby, Person } from '../shared/types'
 import { api } from './api'
+import { IconButton } from './common'
 import './admin.css'
 
 type Guest = Person & { waiting: number }
@@ -204,12 +205,12 @@ function Reports({ editSong }: Pick<Props, 'editSong'>) {
               ) : (
                 <div className="ops-placeholder">
                   <ListMusic size={27} aria-hidden />
-                  <p>
-                    Accepted songbook requests will appear here. Choose a song to feature it in Party picks.
-                  </p>
+                  <p>No songbook requests yet.</p>
                 </div>
               )}
-              <p className="ops-note">{count(data.outside, 'request')} outside the songbook</p>
+              {data.outside > 0 && (
+                <p className="ops-note">{count(data.outside, 'request')} outside the songbook</p>
+              )}
             </>
           )}
         </section>
@@ -278,13 +279,6 @@ function Inspect({
       {(!details.data || details.error) && <Waiting error={details.error} retry={details.refresh} />}
       {details.data && (
         <>
-          <div className="ops-line">
-            <strong>{count(details.data.people.length, 'guest')}</strong>
-            <span className="ops-stage">
-              {details.data.stageOnline ? <Monitor size={17} /> : <MonitorOff size={17} />}
-              {details.data.stageOnline ? 'Stage connected' : 'Stage disconnected'}
-            </span>
-          </div>
           <ul className="ops-guests">
             {details.data.people.map((guest) => (
               <li key={guest.id}>
@@ -295,21 +289,26 @@ function Inspect({
                     {guest.restricted ? ' · Requests paused' : ''}
                   </small>
                 </div>
-                <button
-                  className="ops-link ops-warn"
-                  aria-label={'Remove ' + guest.name}
+                <IconButton
+                  icon={UserMinus}
+                  className="ops-warn"
+                  label={'Remove ' + guest.name}
                   onClick={() => ask(guest)}
                   disabled={!!details.error || busy}
-                >
-                  <UserMinus size={17} /> Remove
-                </button>
+                />
               </li>
             ))}
           </ul>
           <div className="ops-line">
-            <button className="ops-link" onClick={details.refresh} disabled={details.busy || busy}>
-              <RefreshCw size={16} /> Refresh guests
-            </button>
+            <IconButton
+              icon={RefreshCw}
+              label="Refresh guests"
+              onClick={() => {
+                details.refresh()
+                refresh()
+              }}
+              disabled={details.busy || busy}
+            />
             <button className="btn danger" onClick={() => ask(null)} disabled={!!details.error || busy}>
               <Power size={17} /> Close lobby
             </button>
@@ -367,15 +366,17 @@ function LobbyList({ overview, openLobbies }: { overview: boolean; openLobbies?:
   return (
     <section aria-labelledby="ops-lobbies">
       <div className="ops-line">
-        <h2 id="ops-lobbies">Active lobbies{data && <span className="ops-amount">{rooms.length}</span>}</h2>
+        <h2 id="ops-lobbies">
+          Active lobbies{!!rooms.length && <span className="ops-amount">{rooms.length}</span>}
+        </h2>
         {preview ? (
-          <button className="ops-link" onClick={openLobbies}>
-            View lobbies <ArrowRight size={17} />
-          </button>
+          !!rooms.length && (
+            <button className="ops-link" onClick={openLobbies}>
+              View lobbies <ArrowRight size={17} />
+            </button>
+          )
         ) : (
-          <button className="ops-link" onClick={refresh} disabled={busy}>
-            <RefreshCw size={16} /> Refresh
-          </button>
+          <IconButton icon={RefreshCw} label="Refresh lobbies" onClick={refresh} disabled={busy} />
         )}
       </div>
       {notice && (
@@ -387,7 +388,7 @@ function LobbyList({ overview, openLobbies }: { overview: boolean; openLobbies?:
       {data && !visible.length && (
         <div className="ops-placeholder">
           <MicVocal size={26} aria-hidden />
-          <p>No parties are running. New lobbies will appear here when a host starts a party.</p>
+          <p>No active parties.</p>
         </div>
       )}
       {visible.map((room) => {
