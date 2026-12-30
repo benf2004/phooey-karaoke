@@ -17,6 +17,7 @@
     "deploy": "npm run check && wrangler deploy -e production",
     "smoke": "node --env-file=.dev.vars scripts/room-smoke.mjs",
     "smoke:ui": "node --env-file=.dev.vars scripts/ui-smoke.mjs",
+    "songbook:install": "node --import tsx scripts/install-starters.ts",
     "smoke:library": "node scripts/library-smoke.mjs",
     "init:staging": "node scripts/init-staging.mjs"
   },
