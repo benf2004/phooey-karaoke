@@ -8,18 +8,31 @@ const origin = 'http://127.0.0.1:8787'
 const { HOST_KEY, ADMIN_KEY, YOUTUBE_API_KEY } = process.env
 assert(HOST_KEY && ADMIN_KEY, 'Load the local host and admin keys with --env-file=.dev.vars.')
 assert(!YOUTUBE_API_KEY, 'The browser smoke test requires a blank local YouTube key.')
-const first = 'pk_TEST_001', second = 'pk_TEST_002'
+const first = 'pk_TEST_001',
+  second = 'pk_TEST_002'
 const failures = []
 const created = new Set()
+async function capture(page, name) {
+  if (process.env.KARAOKE_SCREENSHOTS !== '1') return
+  if (['guest', 'host', 'standalone'].includes(name))
+    await page.getByText('Opening the songbook…').waitFor({ state: 'hidden' })
+  await page.evaluate(async () => {
+    await document.fonts.ready
+    await Promise.all([...document.images].map((image) => image.decode()))
+  })
+  await page.screenshot({ path: 'test-results/' + name + '.png' })
+}
 
 // Exercise the same callbacks as the iframe player without loading any media.
 function fakePlayerAPI() {
   class Player {
-    constructor(node, {videoId, events}) {
+    constructor(node, { videoId, events }) {
       this.node = node
       this.events = events
       this.state = -1
       node.dataset.mockVideo = videoId
+      node.addEventListener('finish-song', () => this.change(0))
+      node.addEventListener('fail-song', () => events.onError({ data: 101 }))
       node.textContent = 'Local test player'
       queueMicrotask(() => events.onReady({ target: this }))
     }
@@ -28,38 +41,60 @@ function fakePlayerAPI() {
       this.node.dataset.playback = data === 1 ? 'playing' : 'paused'
       this.events.onStateChange({ target: this, data })
     }
-    playVideo() { this.change(1) }
-    pauseVideo() { this.change(2) }
-    getPlayerState() { return this.state }
-    getCurrentTime() { return 1 }
-    setVolume(level) { this.node.dataset.level = String(level) }
-    mute() { this.node.dataset.muted = 'yes' }
-    unMute() { this.node.dataset.muted = 'no' }
-    destroy() { this.node.remove() }
+    playVideo() {
+      this.change(1)
+    }
+    pauseVideo() {
+      this.change(2)
+    }
+    getPlayerState() {
+      return this.state
+    }
+    getCurrentTime() {
+      return 1
+    }
+    setVolume(level) {
+      this.node.dataset.level = String(level)
+    }
+    mute() {
+      this.node.dataset.muted = 'yes'
+    }
+    unMute() {
+      this.node.dataset.muted = 'no'
+    }
+    destroy() {
+      this.node.remove()
+    }
   }
   window.YT = { Player }
   window.onYouTubeIframeAPIReady()
 }
 
-const browser = await chromium.launch().catch(() => chromium.launch({ channel:'chrome' }))
-const button = (page,name) => page.getByRole('button',{ name, exact:typeof name === 'string' })
-const visible = locator => locator.waitFor({state:'visible'})
-const playing = (page,id,state='playing') =>
-  visible(page.locator('[data-mock-video="'+id+'"][data-playback="'+state+'"]'))
+const browser = await chromium.launch().catch(() => chromium.launch({ channel: 'chrome' }))
+const button = (page, name) => page.getByRole('button', { name, exact: typeof name === 'string' })
+const visible = (locator) => locator.waitFor({ state: 'visible' })
+const playing = (page, id, state = 'playing') =>
+  visible(page.locator('[data-mock-video="' + id + '"][data-playback="' + state + '"]'))
 
 async function device(phone = false) {
   const context = await browser.newContext({
-    viewport: phone ? { width:390, height:844 } : { width:1366, height:840 },
-    isMobile:phone, hasTouch:phone, reducedMotion:'reduce',
-    colorScheme:phone?'light':'dark', serviceWorkers:'block'
+    viewport: phone ? { width: 390, height: 844 } : { width: 1366, height: 840 },
+    isMobile: phone,
+    hasTouch: phone,
+    reducedMotion: 'reduce',
+    colorScheme: phone ? 'light' : 'dark',
+    serviceWorkers: 'block',
   })
   context.setDefaultTimeout(12_000)
-  context.on('page', page => page.on('pageerror', error => failures.push(error.name)))
-  await context.route('**/*', route => {
+  context.on('page', (page) => page.on('pageerror', (error) => failures.push(error.name)))
+  await context.route('**/*', (route) => {
     const url = new URL(route.request().url())
     if (url.origin === origin) return route.continue()
     if (url.href === 'https://www.youtube.com/iframe_api') {
-      return route.fulfill({ contentType:'application/javascript', body:'('+fakePlayerAPI.toString()+')()' })
+      return route.fulfill({
+        contentType: 'application/javascript',
+        body: '(' + fakePlayerAPI.toString() + ')()',
+      })
     }
     return route.abort()
   })
@@ -68,74 +103,97 @@ async function device(phone = false) {
 
 async function checkAdmin() {
   const page = await device()
-  await page.goto(origin+'/admin')
+  await page.goto(origin + '/admin')
   await page.getByLabel('Administrator key').fill(ADMIN_KEY)
-  const report = page.waitForResponse(r => r.url().startsWith(origin+'/api/admin/usage?'))
-  await button(page,'Continue').click()
+  const report = page.waitForResponse((r) => r.url().startsWith(origin + '/api/admin/usage?'))
+  await button(page, 'Continue').click()
   const response = await report
   assert(response.ok(), 'Could not verify local YouTube configuration.')
-  assert.equal((await response.json()).configured,false,'Disable YouTube on the local Worker before this test.')
-  await visible(page.getByRole('heading',{name:'YouTube today'}))
-  await button(page,'Songs').click()
-  await visible(button(page,'Add song'))
-  await button(page,'Playlists').click()
-  await visible(button(page,'Import playlist'))
-  await button(page,'Sign out').click()
+  assert.equal(
+    (await response.json()).configured,
+    false,
+    'Disable YouTube on the local Worker before this test.',
+  )
+  await visible(page.getByRole('heading', { name: 'YouTube today' }))
+  await capture(page, 'admin')
+  await button(page, 'Songs').click()
+  await visible(button(page, 'Add song'))
+  await button(page, 'Playlists').click()
+  await visible(button(page, 'Import playlist'))
+  await button(page, 'Sign out').click()
   await visible(page.getByLabel('Administrator key'))
   await page.context().close()
   console.log('Admin access, reports and library navigation passed.')
 }
 
-async function start(host,solo) {
+async function start(host, solo) {
   await host.goto(origin)
-  await button(host,solo?'Sing on this device':'Start a party').click()
+  if (solo) await capture(host, 'home')
+  await button(host, solo ? 'Sing on this device' : 'Start a party').click()
   const key = host.getByLabel('Host access key')
   const singer = host.getByLabel('Your singer name')
   await visible(key.or(singer))
   if (await key.isVisible()) {
-    assert(solo,'Expected the host key to be remembered on this browser.')
+    assert(solo, 'Expected the host key to be remembered on this browser.')
     await key.fill(HOST_KEY)
-    await button(host,'Continue').click()
+    await button(host, 'Continue').click()
   }
   await singer.fill('Sam')
   if (!solo) await host.getByLabel('Party name').fill('Living room test')
-  await button(host,solo?'Choose a song':'Create party').click()
-  await host.waitForURL(origin+(solo?'/sing/*':'/host/*'))
+  await button(host, solo ? 'Choose a song' : 'Create party').click()
+  await host.waitForURL(origin + (solo ? '/sing/*' : '/host/*'))
   created.add(host)
-  await visible(button(host,'Settings'))
+  await visible(button(host, 'Settings'))
   return new URL(host.url()).pathname.split('/').pop()
 }
 
 async function end(host) {
   await host.keyboard.press('Escape')
-  await button(host,'Settings').click()
-  host.once('dialog',dialog=>dialog.accept())
-  await button(host,/^End (session|party)$/).click()
-  await visible(host.getByText('The party has ended.',{exact:true}))
+  await button(host, 'Settings').click()
+  host.once('dialog', (dialog) => dialog.accept())
+  await button(host, /^End (session|party)$/).click()
+  await visible(host.getByText('The party has ended.', { exact: true }))
   created.delete(host)
 }
 
-async function checkLink(page,id) {
-  await page.getByRole('searchbox').fill('https://youtu.be/'+id)
-  await button(page,'Check video').click()
-  await visible(page.locator('.sb-result a[href$="watch?v='+id+'"]').last())
+async function checkLink(page, id) {
+  await page.getByRole('searchbox').fill('https://youtu.be/' + id)
+  await button(page, 'Check video').click()
+  await visible(page.locator('.sb-result a.sb-attribution[href$="watch?v=' + id + '"]').last())
 }
 
 async function standalone(host) {
-  await start(host,true)
-  await checkLink(host,first)
-  await button(host,'Play').click()
-  await playing(host,first)
-  await checkLink(host,second)
-  assert.equal(await button(host,'Preview').count(),0,'Do not interrupt active standalone playback.')
-  await button(host,'Add to queue').click()
-  await visible(button(host,'In queue'))
-  await playing(host,first)
-  await button(host,'Skip').click()
-  await visible(host.locator('.person').filter({hasText:'Sam'}))
-  await button(host,'Start now').click()
-  await playing(host,second)
-  assert.equal(await host.locator('[data-mock-video]').count(),1)
+  await start(host, true)
+  await capture(host, 'standalone')
+  await host.getByRole('searchbox').fill('A song')
+  await button(host, 'Search').click()
+  const fallback = host.getByRole('link', { name: 'Search on YouTube' })
+  await visible(fallback)
+  assert((await fallback.getAttribute('href')).endsWith('A%20song%20karaoke'))
+  await checkLink(host, first)
+  await button(host, 'Play').click()
+  await playing(host, first)
+  await checkLink(host, second)
+  assert.equal(await button(host, 'Preview').count(), 0, 'Do not interrupt active standalone playback.')
+  await button(host, 'Add to queue').click()
+  await visible(button(host, 'In queue'))
+  await playing(host, first)
+  await button(host, 'Skip').click()
+  await visible(host.locator('.person').filter({ hasText: 'Sam' }))
+  await button(host, 'Start now').click()
+  await playing(host, second)
+  assert.equal(await host.locator('[data-mock-video]').count(), 1)
+  await host.locator('[data-mock-video]').dispatchEvent('fail-song')
+  await visible(button(host, 'Replace song'))
+  await checkLink(host, 'pk_TEST_003')
+  await button(host, 'Replace song').click()
+  await visible(host.getByText('Starting in 5', { exact: true }))
+  await button(host, 'Pause').click()
+  await visible(host.getByText('On hold', { exact: true }))
+  await button(host, 'Resume').click()
+  await playing(host, 'pk_TEST_003')
+  await host.locator('[data-mock-video]').dispatchEvent('finish-song')
+  await visible(host.locator('.solo-intro'))
   await end(host)
   console.log('Standalone playback, queue and handoff passed.')
 }
@@ -144,78 +202,81 @@ async function party(host) {
   // Read only the pairing frame from this test room, as a substitute for
   // scanning the private QR code. The original host still has to confirm.
   let pairing
-  host.on('websocket', socket => {
+  host.on('websocket', (socket) => {
     if (!new URL(socket.url()).pathname.startsWith('/ws/')) return
-    socket.on('framereceived', ({payload}) => {
+    socket.on('framereceived', ({ payload }) => {
       const event = JSON.parse(String(payload))
-      if (event.type==='pair') pairing=event.token
+      if (event.type === 'pair') pairing = event.token
     })
   })
-  const code = await start(host,false)
+  const code = await start(host, false)
   await visible(host.locator('.invite .qr'))
-  await button(host,code).click()
-  const share = host.getByRole('dialog',{name:'Join '+code})
+  await capture(host, 'host')
+  await button(host, code).click()
+  const share = host.getByRole('dialog', { name: 'Join ' + code })
   const invite = await share.locator('p').innerText()
-  assert.equal(invite,origin+'/join/'+code)
-  await button(share,'Close').click()
+  assert.equal(invite, origin + '/join/' + code)
+  await button(share, 'Close').click()
 
   const guest = await device(true)
   await guest.goto(invite)
   await guest.getByLabel('Your singer name').fill('Sky')
-  await button(guest,'Join party').click()
+  await button(guest, 'Join party').click()
   await visible(guest.getByRole('searchbox'))
-  assert.equal(await button(guest,'Settings').count(),0)
+  await capture(guest, 'guest')
+  assert.equal(await button(guest, 'Settings').count(), 0)
 
   const opened = host.context().waitForEvent('page')
-  await host.getByRole('link',{name:'Open stage in a new tab'}).click()
+  await host.getByRole('link', { name: 'Open stage in a new tab' }).click()
   const stage = await opened
-  await button(stage,'Use this screen').click()
+  await button(stage, 'Use this screen').click()
   await visible(stage.locator('.invite .qr'))
-  await visible(button(host,'Use this screen'))
+  await visible(button(host, 'Use this screen'))
 
-  await button(host,'Settings').click()
+  await button(host, 'Settings').click()
   await host.getByLabel('Song requests').selectOption('review')
   await visible(host.getByText('Only versions outside the songbook need approval.'))
   await host.getByLabel('Start automatically after 5 seconds').click()
-  await visible(host.getByRole('checkbox',{name:'Start automatically after 5 seconds',checked:false}))
-  await button(host,'Pair host phone').click()
+  await visible(host.getByRole('checkbox', { name: 'Start automatically after 5 seconds', checked: false }))
+  await button(host, 'Pair host phone').click()
   await visible(host.getByRole('dialog').locator('.qr'))
   const remote = await device(true)
   assert(pairing, 'The host did not receive a pairing link.')
-  await remote.goto(origin+'/pair/'+code+'#'+pairing)
-  await button(host,'Confirm host phone').click()
-  await remote.waitForURL(origin+'/remote/'+code)
-  await visible(button(remote,'Settings'))
+  await remote.goto(origin + '/pair/' + code + '#' + pairing)
+  await button(host, 'Confirm host phone').click()
+  await remote.waitForURL(origin + '/remote/' + code)
+  await visible(button(remote, 'Settings'))
 
-  await checkLink(guest,first)
-  await button(guest,/^Save to favorites/).click()
-  await visible(button(guest,/^Remove from favorites/))
+  await checkLink(guest, first)
+  await button(guest, /^Save to favorites/).click()
+  await visible(button(guest, /^Remove from favorites/))
   await guest.reload()
-  await button(guest,'Favorites').click()
-  await visible(button(guest,/^Remove from favorites/))
-  await button(guest,'Request').click()
-  await visible(button(guest,/^Waiting for host approval/))
-  await button(remote,/^Queue/).click()
-  await button(remote,/^Approve /).click()
-  await visible(stage.locator('.person').filter({hasText:'Sky'}))
-  await visible(stage.getByText('On hold',{exact:true}))
-  await button(remote,'Start now').click()
-  await playing(stage,first)
-  for (const page of [host,guest,remote]) assert.equal(await page.locator('[data-mock-video]').count(),0)
-  assert.equal(await button(guest,'Skip').count(),0)
-  await button(remote,'Pause').click()
-  await playing(stage,first,'paused')
-  await button(remote,'Resume').click()
-  await playing(stage,first)
-  await button(remote,'Mute').click()
+  await button(guest, 'Favorites').click()
+  await visible(button(guest, /^Remove from favorites/))
+  await button(guest, 'Request').click()
+  await visible(button(guest, /^Waiting for host approval/))
+  await button(remote, /^Queue/).click()
+  await button(remote, /^Approve /).click()
+  await visible(stage.locator('.person').filter({ hasText: 'Sky' }))
+  await visible(stage.getByText('On hold', { exact: true }))
+  await capture(stage, 'stage')
+  await button(remote, 'Start now').click()
+  await playing(stage, first)
+  for (const page of [host, guest, remote]) assert.equal(await page.locator('[data-mock-video]').count(), 0)
+  assert.equal(await button(guest, 'Skip').count(), 0)
+  await button(remote, 'Pause').click()
+  await playing(stage, first, 'paused')
+  await button(remote, 'Resume').click()
+  await playing(stage, first)
+  await button(remote, 'Mute').click()
   await visible(stage.locator('[data-muted="yes"]'))
-  await button(remote,'Lock requests').click()
+  await button(remote, 'Lock requests').click()
   await visible(guest.getByText(/The host has locked requests/))
-  assert(await button(guest,'Request').isDisabled())
-  await button(remote,'Skip').click()
+  assert(await button(guest, 'Request').isDisabled())
+  await button(remote, 'Skip').click()
   await visible(stage.locator('.invite .qr'))
   await end(host)
-  await visible(guest.getByText('The party has ended.',{exact:true}))
+  await visible(guest.getByText('The party has ended.', { exact: true }))
   console.log('Guest invitations, favorites, pairing, review, stage and remote controls passed.')
 }
 
@@ -224,14 +285,17 @@ try {
   const host = await device()
   await standalone(host)
   await party(host)
-  assert.deepEqual(failures,[],'Unexpected browser errors')
+  assert.deepEqual(failures, [], 'Unexpected browser errors')
 } catch (err) {
   // Avoid printing typed keys or a private pairing link in Playwright call logs.
-  const safe = String(err.message).replaceAll(HOST_KEY,'[redacted]').replaceAll(ADMIN_KEY,'[redacted]')
-    .replace(/(\/pair\/[A-Z2-9]{6}#)[\w-]+/g,'$1[redacted]')
+  const safe = String(err.message)
+    .replaceAll(HOST_KEY, '[redacted]')
+    .replaceAll(ADMIN_KEY, '[redacted]')
+    .replace(/(\/pair\/[A-Z2-9]{6}#)[\w-]+/g, '$1[redacted]')
   console.error(safe)
   process.exitCode = 1
 } finally {
-  for(const host of created) await end(host).catch(()=>console.error('Close the unfinished local smoke room in Admin.'))
+  for (const host of created)
+    await end(host).catch(() => console.error('Close the unfinished local smoke room in Admin.'))
   await browser.close()
 }

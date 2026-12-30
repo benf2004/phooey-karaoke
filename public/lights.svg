@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" preserveAspectRatio="none" fill="none" aria-hidden="true">
+<defs>
+<linearGradient id="pk-beam" x1="0" y1="0" x2=".22" y2=".95"><stop stop-color="#aea1ff" stop-opacity=".085"/><stop offset=".87" stop-color="#9c8ff4" stop-opacity="0"/></linearGradient>
+<linearGradient id="pk-arcs"><stop stop-color="#a494ff" stop-opacity=".16"/><stop offset=".5" stop-color="#a494ff" stop-opacity=".025"/><stop offset="1" stop-color="#a494ff" stop-opacity=".16"/></linearGradient>
+</defs>
+<path fill="url(#pk-beam)" d="M110 0H170L615 510H257Z M790 0H850L703 510H345Z"/>
+<g stroke="url(#pk-arcs)" stroke-width="1.1"><path d="M-50 443Q480 280 1010 443"/><path d="M-50 463Q480 267 1010 463"/></g>
+</svg>

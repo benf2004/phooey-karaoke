@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 850" preserveAspectRatio="none"><defs>
+<linearGradient id="violet" x2=".45" y2="1"><stop stop-color="#d5c9ff"/><stop offset=".46" stop-color="#a799ff"/><stop offset="1" stop-color="#8275ea"/></linearGradient>
+<linearGradient id="pink" x2=".45" y2="1"><stop stop-color="#ffb1d6"/><stop offset=".56" stop-color="#ff89b2"/><stop offset="1" stop-color="#dd649e"/></linearGradient>
+<path id="glint" d="M0-16Q2-2 13 0Q2 1 0 16Q-2 1-13 0Q-2-2 0-16"/>
+<path id="note" d="M0 25Q-7 24-13 27C-29 35-25 52-8 48Q8 45 8 31V-6Q20 0 25-2Q30-4 29-11Q28-17 22-19L7-26Q0-29 0-22Z"/>
+<path id="pair" d="M-16 19C-32 13-48 30-38 40C-29 48-8 39-8 26V-10L25-15V11C8 7-5 22 3 31C11 40 33 31 33 18V-31Q33-39 25-37L-10-30Q-16-29-16-22Z"/>
+</defs>
+<g transform="translate(62 166) rotate(-10) scale(0.51)"><use href="#pair" y="5" fill="#53479f"/><use href="#pair" fill="url(#violet)"/></g><g transform="translate(380 151) rotate(16) scale(0.55)"><use href="#note" y="5" fill="#913c70"/><use href="#note" fill="url(#pink)"/></g><g transform="translate(97 677) rotate(-20) scale(0.44)"><use href="#note" y="5" fill="#53479f"/><use href="#note" fill="url(#violet)"/></g><use href="#glint" transform="translate(337 180) scale(0.6)" fill="#fff2bb"/>
+<use href="#glint" transform="translate(127 128) scale(0.42)" fill="#ff9ac1"/>
+<use href="#glint" transform="translate(29 259) scale(0.4)" fill="#c2bafe"/>
+<use href="#glint" transform="translate(288 88) scale(0.38)" fill="#c2bafe"/>
+<use href="#glint" transform="translate(316 693) scale(0.69)" fill="#fff2bb"/>
+<use href="#glint" transform="translate(345 666) scale(0.36)" fill="#ff9ac1"/>
+<use href="#glint" transform="translate(135 710) scale(0.46)" fill="#c2bafe"/>
+</svg>

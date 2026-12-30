@@ -3,7 +3,8 @@ import { check, RoomError } from './engine'
 
 const encoder = new TextEncoder()
 const bytes = (data: string) => encoder.encode(data)
-const hex = (buffer: ArrayBuffer) => Array.from(new Uint8Array(buffer), b => b.toString(16).padStart(2, '0')).join('')
+const hex = (buffer: ArrayBuffer) =>
+  Array.from(new Uint8Array(buffer), (b) => b.toString(16).padStart(2, '0')).join('')
 export const DAY = 86_400_000
 const lifetime = { host: 90 * DAY, admin: DAY / 2 }
 type Scope = keyof typeof lifetime
@@ -37,12 +38,26 @@ export async function body(req: Request) {
 
 export function cookie(req: Request, name: string) {
   const prefix = 'pk_' + name + '='
-  return req.headers.get('Cookie')?.split(';').map(part => part.trim()).find(s => s.startsWith(prefix))?.slice(prefix.length)
+  return req.headers
+    .get('Cookie')
+    ?.split(';')
+    .map((part) => part.trim())
+    .find((s) => s.startsWith(prefix))
+    ?.slice(prefix.length)
 }
 
 export function setCookie(req: Request, name: string, value: string, duration = DAY * 7) {
   const secure = new URL(req.url).protocol === 'https:' ? '; Secure' : ''
-  return 'pk_' + name + '=' + value + '; Path=/; Max-Age=' + Math.floor(duration / 1000) + '; HttpOnly; SameSite=Lax' + secure
+  return (
+    'pk_' +
+    name +
+    '=' +
+    value +
+    '; Path=/; Max-Age=' +
+    Math.floor(duration / 1000) +
+    '; HttpOnly; SameSite=Lax' +
+    secure
+  )
 }
 
 function accessKey(env: Env, scope: Scope) {
@@ -58,8 +73,13 @@ function same(a: string, b: string) {
 async function signature(env: Env, scope: Scope, message: string) {
   // The role and current key both bind the grant. Rotating a key revokes only
   // that role's remembered access. Existing room memberships are separate.
-  const key = await crypto.subtle.importKey('raw', bytes(JSON.stringify([scope, accessKey(env, scope), env.SESSION_SECRET])),
-    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+  const key = await crypto.subtle.importKey(
+    'raw',
+    bytes(JSON.stringify([scope, accessKey(env, scope), env.SESSION_SECRET])),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  )
   return hex(await crypto.subtle.sign('HMAC', key, bytes(message)))
 }
 
@@ -82,7 +102,8 @@ export async function throttle(req: Request, env: Env, action: string, limit: nu
   const key = hex(await crypto.subtle.digest('SHA-256', bytes(ip)))
   const id = env.ROOMS.idFromName('limits/' + action + '/' + key)
   const result = await env.ROOMS.get(id).fetch('https://internal/limit', {
-    method: 'POST', body: JSON.stringify({ limit, windowMs })
+    method: 'POST',
+    body: JSON.stringify({ limit, windowMs }),
   })
   check(result.ok, 'Too many attempts. Try again in a minute.', 429)
 }
@@ -90,7 +111,11 @@ export async function throttle(req: Request, env: Env, action: string, limit: nu
 export async function access(req: Request, env: Env): Promise<Response> {
   const path = new URL(req.url).pathname
   if (path === '/api/access' && req.method === 'GET') {
-    return json({ host: await canHost(req, env), admin: await isAdmin(req, env), open: env.HOST_ACCESS === 'open' })
+    return json({
+      host: await canHost(req, env),
+      admin: await isAdmin(req, env),
+      open: env.HOST_ACCESS === 'open',
+    })
   }
   const scope = path.split('/')[3]
   check(scope === 'admin' || scope === 'host', 'Unknown access scope.', 404)
@@ -101,7 +126,15 @@ export async function access(req: Request, env: Env): Promise<Response> {
   check(key, scope === 'admin' ? 'Admin access is not configured.' : 'Host access is not configured.', 503)
   await throttle(req, env, scope, 10)
   const payload = await body(req)
-  check(typeof payload.key === 'string' && same(key, payload.key.trim()), 'That key did not work. Please try again.', 401)
-  const grant = (Date.now() + lifetime[scope]) + '.' + crypto.randomUUID()
-  return json({ ok: true }, 200, setCookie(req, scope, grant + '.' + await signature(env, scope, grant), lifetime[scope]))
+  check(
+    typeof payload.key === 'string' && same(key, payload.key.trim()),
+    'That key did not work. Please try again.',
+    401,
+  )
+  const grant = Date.now() + lifetime[scope] + '.' + crypto.randomUUID()
+  return json(
+    { ok: true },
+    200,
+    setCookie(req, scope, grant + '.' + (await signature(env, scope, grant)), lifetime[scope]),
+  )
 }

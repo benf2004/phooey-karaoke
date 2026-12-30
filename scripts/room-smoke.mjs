@@ -7,21 +7,29 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import WebSocket from 'ws'
 
 const local = parseEnv(await readFile('.dev.vars', 'utf8'))
-assert(!process.env.YOUTUBE_API_KEY && !local.YOUTUBE_API_KEY, 'This test requires YouTube to be disabled locally.')
+assert(
+  !process.env.YOUTUBE_API_KEY && !local.YOUTUBE_API_KEY,
+  'This test requires YouTube to be disabled locally.',
+)
 assert(local.HOST_KEY && local.ADMIN_KEY, 'Generate local keys before running the smoke test.')
 const port = Number(process.argv[2] || 8787)
 assert(Number.isInteger(port) && port > 0 && port < 65536, 'Use a local port number.')
 const origin = 'http://127.0.0.1:' + port
 const sockets = []
 const jars = { laptop: {}, guest: {}, phone: {}, admin: {} }
-const cookies = who => Object.entries(jars[who]).map(([name, value]) => name + '=' + value).join('; ')
+const cookies = (who) =>
+  Object.entries(jars[who])
+    .map(([name, value]) => name + '=' + value)
+    .join('; ')
 
 async function api(who, path, data, expected = 200) {
   const method = data === 'DELETE' ? 'DELETE' : data === undefined ? 'GET' : 'POST'
   const response = await fetch(origin + '/api/' + path, {
-    method, redirect: 'error', signal: AbortSignal.timeout(8000),
+    method,
+    redirect: 'error',
+    signal: AbortSignal.timeout(8000),
     headers: { origin, 'Content-Type': 'application/json', cookie: cookies(who) },
-    body: method === 'POST' ? JSON.stringify(data) : undefined
+    body: method === 'POST' ? JSON.stringify(data) : undefined,
   })
   assert.equal(response.status, expected, method + ' ' + path + ' returned ' + response.status)
   for (const value of response.headers.getSetCookie()) {
@@ -33,25 +41,29 @@ async function api(who, path, data, expected = 200) {
 
 function open(who, code, tab = who) {
   const ws = new WebSocket(origin.replace('http:', 'ws:') + '/ws/' + code + '?display=true&tab=' + tab, {
-    origin, headers: { cookie: cookies(who) }, handshakeTimeout: 6000
+    origin,
+    headers: { cookie: cookies(who) },
+    handshakeTimeout: 6000,
   })
   sockets.push(ws)
   const events = []
   let failed = false
-  ws.on('message', data => events.push(JSON.parse(String(data))))
-  ws.on('error', () => { failed = true })
+  ws.on('message', (data) => events.push(JSON.parse(String(data))))
+  ws.on('error', () => {
+    failed = true
+  })
   return {
     close: () => ws.close(),
-    send: action => ws.send(JSON.stringify(action)),
+    send: (action) => ws.send(JSON.stringify(action)),
     async next(type = 'state', test = () => true) {
       for (let i = 0; i < 300; i++) {
         assert(!failed, 'Local socket failed for ' + who)
-        const index = events.findIndex(e => e.type === type && test(e.room))
+        const index = events.findIndex((e) => e.type === type && test(e.room))
         if (index >= 0) return events.splice(index, 1)[0]
         await sleep(20)
       }
       throw new Error('Timed out waiting for ' + who + ' ' + type)
-    }
+    },
   }
 }
 
@@ -79,9 +91,9 @@ try {
   await api('phone', roomPath + '/pair', { token })
   await api('phone', roomPath + '/pair', { token }, 403)
   assert.equal((await api('phone', roomPath + '/pair')).paired, false)
-  const claim = (await laptop.next('state', r => r.pairRequest)).room.pairRequest
+  const claim = (await laptop.next('state', (r) => r.pairRequest)).room.pairRequest
   laptop.send({ type: 'confirmPair', id: claim })
-  await laptop.next('state', r => r.paired)
+  await laptop.next('state', (r) => r.paired)
   assert((await api('phone', roomPath + '/pair')).paired)
   const phone = open('phone', code)
   const remote = (await phone.next()).room
@@ -91,40 +103,40 @@ try {
   const request = { type: 'request', videoId: 'test0000001', requestId: 'first' }
   guest.send(request)
   guest.send(request)
-  const intro = (await guest.next('state', r => r.phase === 'intro')).room
+  const intro = (await guest.next('state', (r) => r.phase === 'intro')).room
   await guest.next('ack')
   await guest.next('ack')
   phone.send({ type: 'start', turn: intro.turn, attempt: intro.attempt })
-  const playing = (await laptop.next('state', r => r.phase === 'loading')).room
+  const playing = (await laptop.next('state', (r) => r.phase === 'loading')).room
   assert.equal(playing.queue.length, 0)
   const turn = { turn: playing.turn, attempt: playing.attempt }
   laptop.send({ type: 'player', ...turn, status: 'playing' })
-  await phone.next('state', r => r.phase === 'playing')
+  await phone.next('state', (r) => r.phase === 'playing')
   guest.send({ ...request, videoId: 'test0000002', requestId: 'second' })
-  await phone.next('state', r => r.queue.length === 1)
+  await phone.next('state', (r) => r.queue.length === 1)
   phone.send({ type: 'skip', ...turn })
   laptop.send({ type: 'player', ...turn, status: 'ended' })
-  const next = (await guest.next('state', r => r.turn === turn.turn + 1)).room
+  const next = (await guest.next('state', (r) => r.turn === turn.turn + 1)).room
   assert.equal(next.current.video.id, 'test0000002')
 
   // A duplicate tab cannot steal the stage, even when sessionStorage was copied.
   const other = open('laptop', code)
   assert.equal((await other.next()).room.display, false)
   other.send({ type: 'takeover' })
-  await other.next('state', r => r.display && r.phase === 'held')
-  await laptop.next('state', r => !r.display && r.phase === 'held')
+  await other.next('state', (r) => r.display && r.phase === 'held')
+  await laptop.next('state', (r) => !r.display && r.phase === 'held')
   other.send({ type: 'resume', turn: next.turn, attempt: next.attempt })
-  await other.next('state', r => r.phase === 'intro')
+  await other.next('state', (r) => r.phase === 'intro')
   other.close()
-  await phone.next('state', r => r.phase === 'held' && !r.stageOnline)
+  await phone.next('state', (r) => r.phase === 'held' && !r.stageOnline)
   laptop.close()
   laptop = open('laptop', code)
-  await laptop.next('state', r => r.display && r.phase === 'held' && r.current.id === next.current.id)
+  await laptop.next('state', (r) => r.display && r.phase === 'held' && r.current.id === next.current.id)
 
   let indexed = false
   for (let attempt = 0; attempt < 30 && !indexed; attempt++) {
     const index = await api('admin', 'admin/rooms')
-    indexed = index.rooms.some(r => r.id === room.id && r.count === 1)
+    indexed = index.rooms.some((r) => r.id === room.id && r.count === 1)
     if (!indexed) await sleep(100)
   }
   assert(indexed, 'Lobby did not reach the dashboard')
@@ -148,5 +160,6 @@ try {
   console.log('Local access, pairing, queue, playback race and moderation checks passed.')
 } finally {
   for (const ws of sockets) ws.terminate()
-  if (cleanup) await api('admin', cleanup, 'DELETE').catch(() => console.warn('Could not close the temporary lobby.'))
+  if (cleanup)
+    await api('admin', cleanup, 'DELETE').catch(() => console.warn('Could not close the temporary lobby.'))
 }

@@ -8,7 +8,11 @@ export interface Collection {
   ids: string[]
   featured?: boolean
 }
-export interface Book { rev: number; videos: Video[]; lists: Collection[] }
+export interface Book {
+  rev: number
+  videos: Video[]
+  lists: Collection[]
+}
 export interface Source {
   id: string
   listId: string
@@ -21,7 +25,11 @@ export interface Source {
   duplicates: number
   running: boolean
 }
-export interface Candidate { video: Video; sources: string[]; known: boolean }
+export interface Candidate {
+  video: Video
+  sources: string[]
+  known: boolean
+}
 export interface AdminBook {
   book: Book
   publishedRev: number
@@ -41,7 +49,11 @@ export interface Usage {
   catalogReads: number
   resetAt: number
   updated: number
-  popular: {id: string; title: string; count: number; archived?: boolean}[]
+  popular: { id: string; title: string; count: number; archived?: boolean }[]
   outside: number
 }
-export interface SearchResult { videos: Video[]; next?: string; cached?: boolean }
+export interface SearchResult {
+  videos: Video[]
+  next?: string
+  cached?: boolean
+}

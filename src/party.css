@@ -1,0 +1,247 @@
+.party-grid {
+  margin: auto;
+  max-width: 640px;
+}
+.party .bar {
+  position: relative;
+}
+.with-stage .party-grid {
+  max-width: 1980px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(392px, 34%, 555px);
+}
+.stage-area {
+  padding: clamp(14px, 2vw, 44px);
+  min-width: 0;
+  align-self: start;
+  position: sticky;
+  top: 0;
+}
+.with-stage .control-panel {
+  background: var(--paper);
+  border-left: 1px solid var(--line);
+  min-height: calc(100dvh - 74px);
+}
+.control-panel {
+  min-width: 0;
+}
+.control-panel nav {
+  background: var(--paper);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.control-panel nav button {
+  flex: 1;
+}
+.panel-body,
+.party-caption {
+  padding: clamp(18px, 2.4vw, 32px);
+}
+.with-stage .panel-body {
+  padding: clamp(16px, 1.8vw, 26px);
+}
+.party-caption {
+  overflow-wrap: anywhere;
+  padding-block: 12px;
+  text-align: center;
+}
+.guest-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 35vw;
+  white-space: nowrap;
+}
+.badge {
+  background: var(--accent);
+  color: var(--paper);
+  border-radius: 50%;
+  padding: 0 6px;
+}
+.singer-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin: -8px 0 10px;
+  color: var(--muted);
+  font-size: 0.94rem;
+  font-weight: 500;
+  max-width: 100%;
+}
+.singer-btn b {
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.notice,
+.cue,
+.now {
+  padding: 14px 18px;
+  background: color-mix(in srgb, var(--accent) 12%, var(--paper));
+  overflow-wrap: anywhere;
+  color: var(--accent);
+  width: 100%;
+  text-align: center;
+}
+.now,
+.cue {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+.now {
+  border-radius: 15px;
+}
+.cue {
+  font: 900 1.35rem var(--heading);
+  justify-content: center;
+  background: #2e2a52;
+  color: white;
+}
+.cue svg {
+  color: #ff7395;
+}
+.pending {
+  background: var(--bg);
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+}
+.request-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  list-style: none;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.request-item:last-child {
+  border: 0;
+}
+.request-meta {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.request-meta > * {
+  display: block;
+}
+.request-item .row {
+  gap: 2px;
+}
+.request-item .btn {
+  padding-inline: 11px;
+}
+.order {
+  color: var(--muted);
+  font-weight: 700;
+  width: 24px;
+  text-align: center;
+}
+.option {
+  min-height: 44px;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+}
+.option input[type='checkbox'] {
+  width: 23px;
+  height: 23px;
+}
+.count.field {
+  width: 80px;
+}
+.toast:not(:empty) {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  background: var(--ink);
+  color: var(--paper);
+  max-width: 90vw;
+  width: max-content;
+  border-radius: 16px;
+  padding: 14px 20px;
+  box-shadow: 0 10px 38px #090c2428;
+}
+.stage-tools,
+.transport,
+.level {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.stage-tools {
+  margin-top: 12px;
+  justify-content: space-between;
+}
+.transport {
+  flex: 1;
+  gap: 4px;
+}
+.level {
+  gap: 0;
+}
+.level input {
+  width: 86px;
+  min-height: 40px;
+}
+.transport .btn {
+  padding-inline: 12px;
+}
+.party-caption .transport {
+  justify-content: center;
+  margin-top: 8px;
+}
+.party-caption {
+  background: var(--paper);
+}
+.party:not(.with-stage) .party-grid {
+  background: var(--paper);
+  min-height: calc(100svh - 73px);
+}
+@media (max-width: 900px) {
+  .with-stage .party-grid {
+    display: block;
+    max-width: 700px;
+  }
+  .with-stage .control-panel {
+    border: 0;
+    min-height: 0;
+  }
+  .stage-area {
+    position: static;
+    padding: 10px;
+  }
+  .stage-tools {
+    margin-top: 6px;
+    gap: 0;
+  }
+  .transport .btn {
+    font-size: 0.88rem;
+  }
+}
+@media (max-width: 520px) {
+  .party:not(.with-stage) .party-grid {
+    min-height: calc(100svh - 43px);
+  }
+  .with-stage .party-grid {
+    max-width: none;
+  }
+  .transport {
+    gap: 1px;
+  }
+  .stage-tools > .row {
+    gap: 0;
+  }
+  .level input {
+    width: 65px;
+  }
+  .tabs button {
+    font-size: 0.82rem;
+  }
+}

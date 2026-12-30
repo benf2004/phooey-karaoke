@@ -1,0 +1,5 @@
+# Run npm run dev to generate a local .dev.vars with separate random keys.
+HOST_KEY=
+ADMIN_KEY=
+SESSION_SECRET=
+YOUTUBE_API_KEY=

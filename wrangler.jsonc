@@ -1,0 +1,128 @@
+{
+  "name": "phooey-karaoke-local",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": [
+      "/api/*",
+      "/ws/*"
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "RoomDO"
+      ]
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": false
+    }
+  },
+  "workers_dev": true,
+  "preview_urls": false,
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "ROOMS",
+        "class_name": "RoomDO"
+      }
+    ]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "phooey-karaoke-local",
+      "database_id": "00000000-0000-4000-8000-000000000001"
+    }
+  ],
+  "vars": {
+    "HOST_ACCESS": "key",
+    "SEARCH_LIMIT": "100",
+    "GENERAL_LIMIT": "10000",
+    "REGION": "US",
+    "LANGUAGE": "en",
+    "SYNC_ENABLED": "false"
+  },
+  "triggers": {
+    "crons": []
+  },
+  "env": {
+    "staging": {
+      "name": "phooey-karaoke-staging",
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "ROOMS",
+            "class_name": "RoomDO"
+          }
+        ]
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "phooey-karaoke-staging",
+          "database_id": "f3358951-a853-42b1-afb7-eb05900bfbf8"
+        }
+      ],
+      "vars": {
+        "HOST_ACCESS": "key",
+        "SEARCH_LIMIT": "100",
+        "GENERAL_LIMIT": "10000",
+        "REGION": "US",
+        "LANGUAGE": "en",
+        "SYNC_ENABLED": "false",
+        "PRIVATE_PREVIEW": "true"
+      },
+      "triggers": {
+        "crons": [
+          "17 * * * *"
+        ]
+      },
+      "assets": {
+        "directory": "./dist",
+        "binding": "ASSETS",
+        "not_found_handling": "single-page-application",
+        "run_worker_first": true
+      }
+    },
+    "production": {
+      "name": "phooey-karaoke",
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "ROOMS",
+            "class_name": "RoomDO"
+          }
+        ]
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "phooey-karaoke",
+          "database_id": "REPLACE_PRODUCTION_DATABASE_ID"
+        }
+      ],
+      "vars": {
+        "HOST_ACCESS": "key",
+        "SEARCH_LIMIT": "100",
+        "GENERAL_LIMIT": "10000",
+        "REGION": "US",
+        "LANGUAGE": "en",
+        "SYNC_ENABLED": "true"
+      },
+      "triggers": {
+        "crons": [
+          "17 * * * *"
+        ]
+      }
+    }
+  }
+}

@@ -1,7 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { Action, Video } from '../shared/types'
-import { addPerson, command, createParty, freeze, projectedQueue, removeGuest, type Actor } from '../worker/engine'
+import {
+  addPerson,
+  command,
+  createParty,
+  freeze,
+  projectedQueue,
+  removeGuest,
+  type Actor,
+} from '../worker/engine'
 import { roomView } from '../worker/rooms'
 
 function setup(solo = false) {
@@ -13,13 +21,17 @@ function setup(solo = false) {
   const apply = (actor: Actor, action: Action, time = 0, video?: Video) =>
     command(s, actor, action, time, true, video)
   function add(actor: Actor, id: string, published = true, extra: Record<string, unknown> = {}) {
-    return apply(actor, { type: 'request', videoId: id, ...extra }, 0, { id, published, title: 'Video ' + id })
+    return apply(actor, { type: 'request', videoId: id, ...extra }, 0, {
+      id,
+      published,
+      title: 'Video ' + id,
+    })
   }
   const settings = (settings: object, now = 0) => apply(host, { type: 'settings', settings }, now)
   const turn = () => ({ turn: s.turn, attempt: s.attempt })
   const play = (type: string, now = 0) => apply(remote, { type, ...turn() }, now)
   const report = (status: string) => apply(host, { type: 'player', status, ...turn() })
-  const ids = () => projectedQueue(s).map(e => e.video.id)
+  const ids = () => projectedQueue(s).map((e) => e.video.id)
   return { s, host, remote, maya, jo, add, apply, settings, turn, play, report, ids }
 }
 
@@ -56,7 +68,7 @@ test('one singer can keep singing, pass a turn, or name other singers without ac
   add(host, 'D', true, { name: 'Laura' })
   add(host, 'E', true, { name: 'laura' })
   assert.deepEqual(ids(), ['D', 'C', 'E', 'A'])
-  assert.equal(s.people.filter(p => p.name === 'Laura').length, 1)
+  assert.equal(s.people.filter((p) => p.name === 'Laura').length, 1)
 })
 
 test('passing a waiting song moves the singer behind the other waiting singers', () => {
@@ -69,20 +81,25 @@ test('passing a waiting song moves the singer behind the other waiting singers',
 })
 
 for (const [mode, publishedStatus, outsideStatus] of [
-  ['open', 'queued', 'queued'], ['review', 'queued', 'pending'],
-  ['approve', 'pending', 'pending'], ['book', 'queued', 'blocked']
+  ['open', 'queued', 'queued'],
+  ['review', 'queued', 'pending'],
+  ['approve', 'pending', 'pending'],
+  ['book', 'queued', 'blocked'],
 ]) {
   test(mode + ' checks the exact version and applies guest lock independently', () => {
     const { s, maya, host, add, settings } = setup()
     add(host, 'current')
     settings({ mode })
-    for (const [published, status] of [[true, publishedStatus], [false, outsideStatus]] as const) {
+    for (const [published, status] of [
+      [true, publishedStatus],
+      [false, outsideStatus],
+    ] as const) {
       const id = published ? 'known' : 'outside'
       const submit = () => add(maya, id, published, { published: true, video: { published: true } })
       if (status === 'blocked') assert.throws(submit, /songbook/)
       else {
         submit()
-        assert((status === 'pending' ? s.pending : s.waiting).some(e => e.video.id === id))
+        assert((status === 'pending' ? s.pending : s.waiting).some((e) => e.video.id === id))
       }
     }
     settings({ locked: true })
@@ -159,8 +176,11 @@ test('duplicate warnings are explicit and unavailable versions stay out of the q
   assert.throws(() => add(maya, 'first'), /Already in the queue/)
   add(maya, 'first', true, { allowDuplicate: true })
   assert.equal(s.waiting.length, 1)
-  assert.throws(() => apply(maya, { type: 'request', videoId: 'bad' }, 0,
-    { id: 'bad', title: 'Removed', available: false }), /unavailable/)
+  assert.throws(
+    () =>
+      apply(maya, { type: 'request', videoId: 'bad' }, 0, { id: 'bad', title: 'Removed', available: false }),
+    /unavailable/,
+  )
 })
 
 test('pause freezes two seconds, resume invalidates the old deadline, Stage and host race once', () => {

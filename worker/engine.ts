@@ -1,15 +1,25 @@
 import type { Action, Entry, Person, Room, Settings, Video } from '../shared/types'
 
 export class RoomError extends Error {
-  constructor(message: string, readonly status = 400) { super(message) }
+  constructor(
+    message: string,
+    readonly status = 400,
+  ) {
+    super(message)
+  }
 }
 export function check(ok: unknown, reason: string, status = 400): asserts ok {
   if (!ok) throw new RoomError(reason, status)
 }
 export function cleanName(value: unknown, fallback = '', limit = 32) {
-  const name = typeof value === 'string'
-    ? value.normalize('NFC').replace(/[\x00-\x1F\x7F\u202A-\u202E\u2066-\u2069]/g, '').trim().replace(/\s+/g, ' ')
-    : ''
+  const name =
+    typeof value === 'string'
+      ? value
+          .normalize('NFC')
+          .replace(/[\x00-\x1F\x7F\u202A-\u202E\u2066-\u2069]/g, '')
+          .trim()
+          .replace(/\s+/g, ' ')
+      : ''
   check(name.length <= limit, 'Please choose a shorter name.')
   check(name || fallback, 'Please enter a name.')
   return name || fallback
@@ -43,14 +53,36 @@ export interface Party {
   muted: boolean
   position: number
 }
-export function createParty(code: string, solo: boolean, name: unknown, hostName: unknown, now: number): Party {
+export function createParty(
+  code: string,
+  solo: boolean,
+  name: unknown,
+  hostName: unknown,
+  now: number,
+): Party {
   return {
-    id: crypto.randomUUID(), code, solo, name: cleanName(name, solo ? 'Sing on this device' : 'Karaoke night', 56),
-    rev: 1, updated: now,
+    id: crypto.randomUUID(),
+    code,
+    solo,
+    name: cleanName(name, solo ? 'Sing on this device' : 'Karaoke night', 56),
+    rev: 1,
+    updated: now,
     people: [{ id: crypto.randomUUID(), name: cleanName(hostName, solo ? 'Me' : 'Host'), online: false }],
     settings: { mode: 'open', cap: 2, fair: true, locked: false, auto: true },
-    waiting: [], pending: [], line: [], notices: {}, current: null, phase: 'idle', deadline: null,
-    remaining: 0, turn: 0, attempt: 0, started: false, volume: 100, muted: false, position: 0
+    waiting: [],
+    pending: [],
+    line: [],
+    notices: {},
+    current: null,
+    phase: 'idle',
+    deadline: null,
+    remaining: 0,
+    turn: 0,
+    attempt: 0,
+    started: false,
+    volume: 100,
+    muted: false,
+    position: 0,
   }
 }
 
@@ -64,22 +96,22 @@ export function addPerson(s: Party, value: unknown, guest = true) {
 
 // The current singer rejoins at the back only after their performance finishes.
 function syncLine(s: Party, rebuild = false) {
-  const waiting = new Set(s.waiting.map(e => e.singer))
+  const waiting = new Set(s.waiting.map((e) => e.singer))
   waiting.delete(s.current?.singer ?? '')
   if (!s.settings.fair || rebuild) s.line = []
-  s.line = s.line.filter(id => waiting.delete(id)).concat([...waiting])
+  s.line = s.line.filter((id) => waiting.delete(id)).concat([...waiting])
 }
 
 export function projectedQueue(s: Party): Entry[] {
   const songs = [...s.waiting]
-  const pin = songs.findIndex(e => e.id === s.next)
+  const pin = songs.findIndex((e) => e.id === s.next)
   if (!s.settings.fair) {
     if (pin > 0) songs.unshift(...songs.splice(pin, 1))
     return songs
   }
   const result: Entry[] = []
   const line = [...s.line]
-  if (s.current && songs.some(e => e.singer === s.current!.singer)) line.push(s.current.singer)
+  if (s.current && songs.some((e) => e.singer === s.current!.singer)) line.push(s.current.singer)
   if (pin >= 0) {
     const [entry] = songs.splice(pin, 1)
     result.push(entry)
@@ -103,7 +135,7 @@ export function projectedQueue(s: Party): Entry[] {
 
 function removeWaiting(s: Party, id: string) {
   if (s.next === id) delete s.next
-  s.waiting = s.waiting.filter(e => e.id !== id)
+  s.waiting = s.waiting.filter((e) => e.id !== id)
   syncLine(s)
 }
 
@@ -130,7 +162,7 @@ function announce(s: Party, now: number, online: boolean, play = false) {
 function advance(s: Party, now: number, online: boolean, pass = false, play = false) {
   const old = s.current
   s.current = null
-  s.pending = s.pending.filter(e => !e.replacement)
+  s.pending = s.pending.filter((e) => !e.replacement)
   syncLine(s)
   const next = projectedQueue(s)[0]
   if (pass && old) {
@@ -158,12 +190,16 @@ export function freeze(s: Party, now: number) {
 }
 
 export function removeGuest(s: Party, id: string, now: number, online: boolean) {
-  check(s.people.some(p => p.id === id && p.guest), 'Guest no longer here.', 404)
-  s.people = s.people.filter(p => p.id !== id)
+  check(
+    s.people.some((p) => p.id === id && p.guest),
+    'Guest no longer here.',
+    404,
+  )
+  s.people = s.people.filter((p) => p.id !== id)
   delete s.notices[id]
-  s.waiting = s.waiting.filter(e => e.singer !== id)
-  s.pending = s.pending.filter(e => e.singer !== id)
-  if (!s.waiting.some(e => e.id === s.next)) delete s.next
+  s.waiting = s.waiting.filter((e) => e.singer !== id)
+  s.pending = s.pending.filter((e) => e.singer !== id)
+  if (!s.waiting.some((e) => e.id === s.next)) delete s.next
   syncLine(s)
   if (s.current?.singer === id) advance(s, now, online)
 }
@@ -177,7 +213,10 @@ function settings(s: Party, payload: unknown, now: number) {
     next.mode = update.mode
   }
   if ('cap' in update) {
-    check(typeof update.cap === 'number' && Number.isInteger(update.cap) && update.cap >= 1 && update.cap <= 99, 'Choose a limit from 1 to 99.')
+    check(
+      typeof update.cap === 'number' && Number.isInteger(update.cap) && update.cap >= 1 && update.cap <= 99,
+      'Choose a limit from 1 to 99.',
+    )
     next.cap = update.cap
   }
   for (const key of ['auto', 'fair', 'locked'] as const) {
@@ -190,7 +229,7 @@ function settings(s: Party, payload: unknown, now: number) {
   if (rebuild) syncLine(s, true)
   if (!next.auto) freeze(s, now)
   if (next.mode === 'book') {
-    s.pending = s.pending.filter(e => {
+    s.pending = s.pending.filter((e) => {
       if (e.video.published) return true
       s.notices[e.singer] = 'This party now takes songbook requests only. Please choose a songbook version.'
       return false
@@ -201,7 +240,7 @@ function settings(s: Party, payload: unknown, now: number) {
 function accept(s: Party, item: Entry, now: number, online: boolean, play = false) {
   if (item.replacement) {
     check(s.phase === 'failed' && s.current?.singer === item.singer, 'This turn has changed.', 409)
-    s.pending = s.pending.filter(e => !e.replacement)
+    s.pending = s.pending.filter((e) => !e.replacement)
     s.current = { ...item, replacement: undefined }
     announce(s, now, online, play)
   } else {
@@ -214,41 +253,51 @@ function accept(s: Party, item: Entry, now: number, online: boolean, play = fals
 
 // Reject invalid requests before spending metadata quota. Re-run all these
 // checks after lookup, since locks, guest access and queue slots can change.
-export function checkRequest(s: Party, a: Pick<Actor, 'id'|'role'>, cmd: Action) {
+export function checkRequest(s: Party, a: Pick<Actor, 'id' | 'role'>, cmd: Action) {
   const host = a.role !== 'guest'
   const replace = cmd.type === 'replace'
-  const mine = s.people.find(p => p.id === a.id)
+  const mine = s.people.find((p) => p.id === a.id)
   check(mine, 'Session expired.', 403)
-  check(host || (!cmd.name && (!cmd.singer || cmd.singer === a.id)), 'You can only request for yourself.', 403)
+  check(
+    host || (!cmd.name && (!cmd.singer || cmd.singer === a.id)),
+    'You can only request for yourself.',
+    403,
+  )
   check(host || !mine.restricted, 'The host has paused your requests.', 403)
   check(host || !s.settings.locked, 'Requests are locked.', 409)
   if (replace) {
     check(s.current && s.turn === cmd.turn && s.phase === 'failed', 'This turn has changed.', 409)
     check(host || s.current.singer === a.id, 'Only this singer can replace their song.', 403)
-    check(host || !s.pending.some(e => e.replacement), 'Your replacement is already awaiting review.')
+    check(host || !s.pending.some((e) => e.replacement), 'Your replacement is already awaiting review.')
   }
   const waiting = [...s.waiting, ...s.pending]
   check(waiting.length < 250, 'The queue is full.')
-  check(host || replace || waiting.filter(e => e.singer === mine.id).length < s.settings.cap,
-    'You have reached the waiting song limit.', 409)
+  check(
+    host || replace || waiting.filter((e) => e.singer === mine.id).length < s.settings.cap,
+    'You have reached the waiting song limit.',
+    409,
+  )
   return { mine, host, replace, waiting }
 }
 
 function request(s: Party, a: Actor, cmd: Action, now: number, online: boolean, video?: Video) {
   const { mine, host, replace, waiting } = checkRequest(s, a, cmd)
-  check(video && video.id === cmd.videoId && video.available !== false, 'This version is unavailable. Choose another one.')
+  check(
+    video && video.id === cmd.videoId && video.available !== false,
+    'This version is unavailable. Choose another one.',
+  )
   check(host || s.settings.mode !== 'book' || video.published, 'Choose a published songbook version.', 409)
-  const duplicate = [...waiting, ...(s.current ? [s.current] : [])].some(e => e.video.id === video.id)
+  const duplicate = [...waiting, ...(s.current ? [s.current] : [])].some((e) => e.video.id === video.id)
   check(cmd.allowDuplicate === true || !duplicate, 'Already in the queue.', 409)
   let person = mine
-  if (replace) person = s.people.find(p => p.id === s.current!.singer)!
+  if (replace) person = s.people.find((p) => p.id === s.current!.singer)!
   else if (host && cmd.singer) {
-    const target = s.people.find(p => p.id === cmd.singer)
+    const target = s.people.find((p) => p.id === cmd.singer)
     check(target, 'This singer has left.')
     person = target
   } else if (host && cmd.name) {
     const name = cleanName(cmd.name)
-    person = s.people.find(p => p.name.toLowerCase() === name.toLowerCase()) ?? addPerson(s, name, false)
+    person = s.people.find((p) => p.name.toLowerCase() === name.toLowerCase()) ?? addPerson(s, name, false)
   }
   // Keep discovery-only fields out of every queue broadcast.
   const { aliases: _aliases, tags: _tags, ...version } = video
@@ -263,26 +312,39 @@ function request(s: Party, a: Actor, cmd: Action, now: number, online: boolean, 
 }
 
 // Runs on a disposable copy. Only successful commands are committed by the room.
-export function command(s: Party, a: Actor, cmd: Action, now: number, online: boolean, video?: Video): Entry | undefined {
+export function command(
+  s: Party,
+  a: Actor,
+  cmd: Action,
+  now: number,
+  online: boolean,
+  video?: Video,
+): Entry | undefined {
   const host = a.role !== 'guest'
-  check(s.people.some(p => p.id === a.id), 'Session expired.', 403)
-  const waiting = s.waiting.find(e => e.id === cmd.id)
-  const pending = s.pending.find(e => e.id === cmd.id)
+  check(
+    s.people.some((p) => p.id === a.id),
+    'Session expired.',
+    403,
+  )
+  const waiting = s.waiting.find((e) => e.id === cmd.id)
+  const pending = s.pending.find((e) => e.id === cmd.id)
   const item = waiting ?? pending
   if (cmd.type === 'request' || cmd.type === 'replace') return request(s, a, cmd, now, online, video)
   if (cmd.type === 'withdraw') {
     check(item && (host || item.singer === a.id), 'You cannot remove this request.', 403)
     if (waiting) removeWaiting(s, waiting.id)
-    else s.pending = s.pending.filter(e => e !== pending)
+    else s.pending = s.pending.filter((e) => e !== pending)
     return
   }
   check(host, 'Only the host can do that.', 403)
   switch (cmd.type) {
-    case 'settings': settings(s, cmd.settings, now); return
+    case 'settings':
+      settings(s, cmd.settings, now)
+      return
     case 'approve':
     case 'decline':
       check(pending, 'This request has already been handled.', 409)
-      s.pending = s.pending.filter(e => e !== pending)
+      s.pending = s.pending.filter((e) => e !== pending)
       if (cmd.type === 'approve') {
         delete s.notices[pending.singer]
         return accept(s, pending, now, online)
@@ -297,11 +359,11 @@ export function command(s: Party, a: Actor, cmd: Action, now: number, online: bo
       check(waiting, 'That song is no longer waiting.')
       removeWaiting(s, waiting.id)
       s.waiting.push(waiting)
-      s.line = s.line.filter(id => id !== waiting.singer)
+      s.line = s.line.filter((id) => id !== waiting.singer)
       syncLine(s)
       return
     case 'restrict': {
-      const guest = s.people.find(p => p.guest && p.id === cmd.id)
+      const guest = s.people.find((p) => p.guest && p.id === cmd.id)
       check(guest, 'Guest no longer here.')
       guest.restricted = !guest.restricted
       return
@@ -312,8 +374,14 @@ export function command(s: Party, a: Actor, cmd: Action, now: number, online: bo
       return
     case 'volume':
       check(online, 'Reconnect the stage.')
-      check(typeof cmd.volume === 'number' && Number.isInteger(cmd.volume) && cmd.volume >= 0 &&
-        cmd.volume <= 100 && typeof cmd.muted === 'boolean', 'Invalid volume.')
+      check(
+        typeof cmd.volume === 'number' &&
+          Number.isInteger(cmd.volume) &&
+          cmd.volume >= 0 &&
+          cmd.volume <= 100 &&
+          typeof cmd.muted === 'boolean',
+        'Invalid volume.',
+      )
       s.volume = cmd.volume
       s.muted = cmd.muted
       return
@@ -323,7 +391,11 @@ export function command(s: Party, a: Actor, cmd: Action, now: number, online: bo
   switch (cmd.type) {
     case 'due':
       check(a.display, 'Only the stage can start the timer.', 403)
-      check(s.phase === 'intro' && s.deadline !== null && cmd.deadline === s.deadline && now >= s.deadline, 'This countdown is no longer due.', 409)
+      check(
+        s.phase === 'intro' && s.deadline !== null && cmd.deadline === s.deadline && now >= s.deadline,
+        'This countdown is no longer due.',
+        409,
+      )
       begin(s)
       return
     case 'start':
@@ -331,7 +403,12 @@ export function command(s: Party, a: Actor, cmd: Action, now: number, online: bo
       if (s.phase === 'held' && cmd.type === 'resume' && s.settings.auto && s.remaining > 0) {
         s.phase = 'intro'
         s.deadline = now + s.remaining
-      } else if (s.phase === 'blocked' || s.phase === 'paused' || (s.phase === 'playing' && a.display && cmd.type === 'resume')) s.phase = 'loading'
+      } else if (
+        s.phase === 'blocked' ||
+        s.phase === 'paused' ||
+        (s.phase === 'playing' && a.display && cmd.type === 'resume')
+      )
+        s.phase = 'loading'
       else {
         check(['intro', 'held', 'failed'].includes(s.phase), 'Playback already started.', 409)
         begin(s)
@@ -341,8 +418,7 @@ export function command(s: Party, a: Actor, cmd: Action, now: number, online: bo
       if (s.phase === 'intro') {
         check(cmd.deadline === undefined || cmd.deadline === s.deadline, 'The countdown has changed.', 409)
         freeze(s, now)
-      }
-      else {
+      } else {
         check(s.phase === 'playing', 'The song is not playing.', 409)
         s.phase = 'paused'
       }
@@ -352,7 +428,9 @@ export function command(s: Party, a: Actor, cmd: Action, now: number, online: bo
       begin(s)
       return
     case 'passTurn':
-    case 'skip': advance(s, now, online, cmd.type === 'passTurn'); return
+    case 'skip':
+      advance(s, now, online, cmd.type === 'passTurn')
+      return
     case 'player':
       check(a.display, 'Only the active stage can report playback.', 403)
       check(s.attempt > 0 && !['intro', 'held'].includes(s.phase), 'Playback has not started.', 409)
@@ -360,7 +438,10 @@ export function command(s: Party, a: Actor, cmd: Action, now: number, online: bo
         check(s.started && (s.phase === 'playing' || s.phase === 'paused'), 'Playback has not started.', 409)
         advance(s, now, online)
       } else if (cmd.status === 'position') {
-        check(s.started && typeof cmd.position === 'number' && Number.isFinite(cmd.position) && cmd.position >= 0, 'Invalid position.')
+        check(
+          s.started && typeof cmd.position === 'number' && Number.isFinite(cmd.position) && cmd.position >= 0,
+          'Invalid position.',
+        )
         s.position = cmd.position
       } else if (cmd.status === 'playing') {
         check(s.phase !== 'failed', 'Choose another version.')
@@ -372,6 +453,7 @@ export function command(s: Party, a: Actor, cmd: Action, now: number, online: bo
       } else if (cmd.status === 'blocked' || cmd.status === 'failed') s.phase = cmd.status
       else throw new RoomError('Unknown player state.')
       return
-    default: throw new RoomError('Unknown room action.')
+    default:
+      throw new RoomError('Unknown room action.')
   }
 }
