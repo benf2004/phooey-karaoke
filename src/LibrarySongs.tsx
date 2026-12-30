@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, Check, ChevronRight, ListPlus, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import type { Book, Collection, SearchResult } from '../shared/catalog'
 import type { Video } from '../shared/types'
@@ -10,6 +10,12 @@ type Edit = { book: Book; change: (book: Book) => void }
 type Props = Edit & { focusVideoId?: string }
 const song = (v: Video) => v.songId || v.id
 
+function titleFor(video: Video, fresh: Video) {
+  const placeholder =
+    !video.available && ['Unavailable video', 'Unverified YouTube video'].includes(video.title)
+  return placeholder || !video.title.trim() ? fresh.title : video.title
+}
+
 function Labels({
   label,
   values,
@@ -19,22 +25,24 @@ function Labels({
   values?: string[]
   update: (values: string[]) => void
 }) {
-  const [value, setValue] = useState((values || []).join(', '))
+  // Preserve the user's spacing and trailing comma only for their current edit.
+  // A reload supplies a different array, even when the saved revision is unchanged.
+  const [edit, setEdit] = useState<{ text: string; values: string[] }>()
   return (
     <label className="lib-field">
       {label}
       <input
         className="field"
-        value={value}
+        value={edit && edit.values === values ? edit.text : (values || []).join(', ')}
         placeholder="Separate with commas"
         onChange={(event) => {
-          setValue(event.target.value)
-          update(
-            event.target.value
-              .split(',')
-              .map((s) => s.trim())
-              .filter(Boolean),
-          )
+          const text = event.target.value
+          const parsed = text
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+          setEdit({ text, values: parsed })
+          update(parsed)
         }}
       />
     </label>
@@ -50,6 +58,14 @@ function VideoEditor({
 }: Edit & { video: Video; back: () => void; replace: () => void }) {
   const [checking, setChecking] = useState(false)
   const [error, setError] = useState('')
+  // A video check may outlive the editor or the snapshot that started it.
+  const activeBook = useRef<Book | null>(null)
+  useLayoutEffect(() => {
+    activeBook.current = book
+    return () => {
+      activeBook.current = null
+    }
+  }, [book])
   const others = book.videos.filter((v) => v.id !== video.id)
   const first = new Map<string, Video>()
   for (const item of book.videos) if (!first.has(song(item))) first.set(song(item), item)
@@ -102,6 +118,7 @@ function VideoEditor({
     setError('')
     try {
       const { videos } = await api<SearchResult>('admin/videos', { ids: [video.id] })
+      if (activeBook.current !== book) return
       const [fresh] = videos
       if (!fresh?.available)
         setError(
@@ -110,13 +127,14 @@ function VideoEditor({
             : 'Connect YouTube to verify this video before publishing.',
         )
       patch({
+        ...(fresh?.available && { title: titleFor(video, fresh) }),
         available: fresh?.available,
         channel: fresh?.channel,
         duration: fresh?.duration,
         thumbnail: fresh?.thumbnail,
       })
     } catch (err) {
-      setError((err as Error).message)
+      if (activeBook.current === book) setError((err as Error).message)
     } finally {
       setChecking(false)
     }
@@ -259,7 +277,7 @@ export function LibrarySongs({ book, change, focusVideoId }: Props) {
       const replacement: Video = {
         ...video,
         songId: song(selectedVideo),
-        title: selectedVideo.title,
+        title: titleFor(selectedVideo, video),
         artist: selectedVideo.artist,
         tags: selectedVideo.tags,
         aliases: selectedVideo.aliases,
