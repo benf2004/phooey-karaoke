@@ -256,7 +256,19 @@ label > .field {
   display: block;
   width: 88px;
 }
-.logo > span {
+.logo > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+  color: inherit;
+  border-radius: 5px;
+}
+.logo > a:hover {
+  opacity: 0.82;
+}
+.logo > span,
+.logo > a:last-child {
   padding-top: 2px;
 }
 .bar {

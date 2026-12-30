@@ -135,6 +135,11 @@ async function checkAdmin() {
 
 async function start(host, solo) {
   await host.goto(origin)
+  await visible(host.locator('.home .logo a').last())
+  assert.deepEqual(
+    await host.locator('.home .logo a').evaluateAll((links) => links.map((link) => link.href)),
+    ['https://www.phooey.foo/', origin + '/'],
+  )
   if (solo) {
     await capture(host, 'home')
     await button(host, 'How to play').click()
@@ -288,6 +293,28 @@ async function party(host) {
   await visible(guest.getByRole('searchbox'))
   await capture(guest, 'guest')
   assert.equal(await button(guest, 'Settings').count(), 0)
+
+  // Check density with a full title, channel, duration and favorite button.
+  await guest.route('**/api/search?*', (route) =>
+    route.fulfill({
+      json: {
+        videos: [{
+          id: first, title: 'The Last Train', channel: 'Karaoke with a long channel name',
+          ref: 'c'.repeat(32), available: true, duration: 181,
+        }],
+      },
+    }), { times: 1 })
+  const field = guest.getByRole('searchbox')
+  await field.fill('Train')
+  await button(guest, 'Search').click()
+  const row = guest.locator('.sb-result')
+  await visible(row.getByText('The Last Train', { exact: true }).first())
+  assert((await row.boundingBox()).height <= 76)
+  for (const label of ['Preview', 'Save to favorites — The Last Train', 'Add to queue']) {
+    const bounds = await button(row, label).boundingBox()
+    assert(bounds.width >= 44 && bounds.height >= 44 && bounds.x + bounds.width <= 390)
+  }
+  await field.fill('')
 
   const opened = host.context().waitForEvent('page')
   await host.getByRole('link', { name: 'Open stage in a new tab' }).click()

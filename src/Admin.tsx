@@ -39,9 +39,7 @@ export default function Admin() {
   return (
     <div className="admin-shell">
       <header className="bar">
-        <a href="/">
-          <Logo />
-        </a>
+        <Logo linked />
         <IconButton
           icon={LogOut}
           label="Sign out"

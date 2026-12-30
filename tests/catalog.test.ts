@@ -150,6 +150,11 @@ test('the starter catalog publishes, shares versions between playlists and resto
     assert.ok(list.videos.every((v) => v.published && v.ref && v.tags?.includes(list.name)))
   }
   const duet = matchSongs(live.videos, 'Shallow')
+  const broadway = lists.find((list) => list.id === 'phooey-broadway-favorites')!
+  const showTunes = lists.find((list) => list.id === 'phooey-show-tunes')!
+  assert.equal(broadway.videos.length, 24)
+  assert.ok(broadway.ids.every((id) => !showTunes.ids.includes(id)))
+  assert.deepEqual(matchSongs(live.videos, 'Broadway Favorites').videos.map((v) => v.id), broadway.ids)
   assert.ok(duet.clear)
   assert.equal(duet.videos.length, 1)
   for (const query of ['duets', 'movie night', '2010s']) {

@@ -17,14 +17,23 @@ export function IconButton({ icon: Icon, label, size = 20, className = '', ...pr
   )
 }
 
-export function Logo({ dark = false, label = true }: { dark?: boolean; label?: boolean }) {
+export function Logo({ dark = false, linked = false }: { dark?: boolean; linked?: boolean }) {
+  const mark = (
+    <picture>
+      {!dark && <source media="(prefers-color-scheme: light)" srcSet="/phooey.svg" />}
+      <img src="/phooey-dark.svg" alt="phooey!" />
+    </picture>
+  )
   return (
     <span className={'logo' + (dark ? ' fixed-dark' : '')}>
-      <picture>
-        {!dark && <source media="(prefers-color-scheme: light)" srcSet="/phooey.svg" />}
-        <img src="/phooey-dark.svg" alt="phooey!" />
-      </picture>
-      {label && <span>karaoke</span>}
+      {linked ? (
+        <>
+          <a href="https://www.phooey.foo/" title="Phooey! home">{mark}</a>
+          <a href="/" aria-label="Phooey! Karaoke home" title="Karaoke home">karaoke</a>
+        </>
+      ) : (
+        <>{mark}<span>karaoke</span></>
+      )}
     </span>
   )
 }

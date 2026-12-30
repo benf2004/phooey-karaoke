@@ -37,7 +37,7 @@ Keep keys in the ignored local files or Cloudflare secrets. Never place them in 
 
 When the Data API key is absent, the app accepts exact YouTube links for unverified requests. A text search offers a link to YouTube so a singer can find and paste a version. The player uses the [official iframe API](https://developers.google.com/youtube/iframe_api_reference). Video files and lyrics never pass through the Worker.
 
-The production starter songbook has 333 recordings across 31 playlists. Party picks include duets, beginner songs, show tunes and slow dances. Genres range from disco and funk to K-pop, and Decades span the 1950s through the 2020s. Each list has its own running order. A recording shared by several lists uses the same favorite reference. Search also recognizes playlist names and tags such as `80s`, `beginner` and `Broadway`.
+The starter songbook has 357 recordings across 32 playlists. Party picks include Broadway Favorites, duets, beginner songs, show tunes and slow dances. Genres range from disco and funk to K-pop, and Decades span the 1950s through the 2020s. Each list has its own running order. A recording shared by several lists uses the same favorite reference. Search also recognizes starter playlist names and tags such as `80s`, `beginner` and `Broadway`. Production can include additional collections curated separately from these defaults.
 
 In **Site administration → Songs**, add a version by link or search, check it, edit the title and artist and group alternate versions. Under **Playlists**, create lists in Party picks, Genres or Decades, order songs and feature selections. Publish after preview. Unverified or unavailable versions block publication. Saved drafts and incoming playlist updates stay private.
 
